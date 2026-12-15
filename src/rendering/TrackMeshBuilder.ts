@@ -234,10 +234,64 @@ export function applyEnvironmentLighting(
   }
 }
 
+function addSkyDome(
+  group: THREE.Group,
+  env: TrackSpec['environment'],
+  isNight: boolean
+): void {
+  const topColor = isNight
+    ? new THREE.Color(0x050914)
+    : env === 'desert'
+    ? new THREE.Color(0x3a6fa8)
+    : env === 'coastal'
+    ? new THREE.Color(0x1f78c8)
+    : new THREE.Color(0x2e6cb5);
+
+  const horizonColor = isNight
+    ? new THREE.Color(env === 'city' ? 0x102846 : 0x0f1a2e)
+    : env === 'desert'
+    ? new THREE.Color(0xf4bc82)
+    : env === 'coastal'
+    ? new THREE.Color(0x9ce0ff)
+    : new THREE.Color(0x9ac8eb);
+
+  const skyGeo = new THREE.SphereGeometry(1100, 24, 16);
+  const skyMat = new THREE.ShaderMaterial({
+    side: THREE.BackSide,
+    depthWrite: false,
+    uniforms: {
+      topColor: { value: topColor },
+      horizonColor: { value: horizonColor }
+    },
+    vertexShader: `
+      varying vec3 vWorldPos;
+      void main() {
+        vec4 wp = modelMatrix * vec4(position, 1.0);
+        vWorldPos = wp.xyz;
+        gl_Position = projectionMatrix * viewMatrix * wp;
+      }
+    `,
+    fragmentShader: `
+      uniform vec3 topColor;
+      uniform vec3 horizonColor;
+      varying vec3 vWorldPos;
+      void main() {
+        float h = normalize(vWorldPos).y;
+        float t = pow(max(0.0, h), 0.55);
+        gl_FragColor = vec4(mix(horizonColor, topColor, t), 1.0);
+      }
+    `
+  });
+  const skyMesh = new THREE.Mesh(skyGeo, skyMat);
+  skyMesh.position.set(160, 0, -20);
+  group.add(skyMesh);
+}
+
 function addInstancedProps(
   group: THREE.Group,
   spline: TrackSpline,
   spec: TrackSpec,
+  textures: TrackTextureSet,
   isNight: boolean
 ): void {
   const halfClear = spec.roadWidth * 0.5 + spec.shoulderWidth + 3.5;
@@ -256,15 +310,107 @@ function addInstancedProps(
 
   const dummy = new THREE.Object3D();
 
+  // Roadside guardrail posts & streetlights along all tracks
+  const postCount = 140;
+  const postGeo = new THREE.BoxGeometry(0.28, 1.5, 0.28);
+  const postMat = new THREE.MeshStandardMaterial({ color: 0x8e9aab, metalness: 0.7, roughness: 0.35 });
+  const posts = new THREE.InstancedMesh(postGeo, postMat, postCount);
+  const wallX = spec.roadWidth * 0.5 + spec.shoulderWidth + 0.5;
+  let postIdx = 0;
+  for (let i = 0; i < spline.samples.length && postIdx < postCount - 1; i += 6) {
+    const s = spline.samples[i];
+    const yaw = Math.atan2(s.tangent.x, s.tangent.z);
+    for (const side of [-1, 1]) {
+      dummy.position.copy(s.pos).addScaledVector(s.right, side * wallX);
+      dummy.position.y += 0.75;
+      dummy.rotation.set(0, yaw, 0);
+      dummy.scale.set(1, 1, 1);
+      dummy.updateMatrix();
+      posts.setMatrixAt(postIdx++, dummy.matrix);
+    }
+  }
+  posts.count = postIdx;
+  posts.instanceMatrix.needsUpdate = true;
+  group.add(posts);
+
+  // Streetlights on City and Coastal tracks
+  if (spec.environment === 'city' || spec.environment === 'coastal') {
+    const lampCount = 56;
+    const poleGeo = new THREE.BoxGeometry(0.28, 7.2, 0.28);
+    const poleMat = new THREE.MeshStandardMaterial({ color: 0x263142, metalness: 0.75, roughness: 0.35 });
+    const poles = new THREE.InstancedMesh(poleGeo, poleMat, lampCount);
+    const headGeo = new THREE.BoxGeometry(1.5, 0.22, 0.48);
+    const headMat = new THREE.MeshStandardMaterial({
+      color: spec.environment === 'city' ? 0x00f0ff : 0xfff0c8,
+      emissive: spec.environment === 'city' ? 0x00e5ff : 0xffe099,
+      emissiveIntensity: isNight ? 1.8 : 0.45
+    });
+    const heads = new THREE.InstancedMesh(headGeo, headMat, lampCount);
+
+    let lIdx = 0;
+    for (let i = 8; i < spline.samples.length && lIdx < lampCount; i += 8) {
+      const s = spline.samples[i];
+      const side = lIdx % 2 === 0 ? 1 : -1;
+      const yaw = Math.atan2(s.tangent.x, s.tangent.z);
+      const px = s.pos.x + s.right.x * side * (wallX + 0.55);
+      const pz = s.pos.z + s.right.z * side * (wallX + 0.55);
+
+      dummy.position.set(px, s.pos.y + 3.6, pz);
+      dummy.rotation.set(0, yaw, 0);
+      dummy.scale.set(1, 1, 1);
+      dummy.updateMatrix();
+      poles.setMatrixAt(lIdx, dummy.matrix);
+
+      dummy.position.set(
+        px - s.right.x * side * 0.65,
+        s.pos.y + 7.15,
+        pz - s.right.z * side * 0.65
+      );
+      dummy.updateMatrix();
+      heads.setMatrixAt(lIdx, dummy.matrix);
+      lIdx++;
+    }
+    poles.count = lIdx;
+    heads.count = lIdx;
+    poles.instanceMatrix.needsUpdate = true;
+    heads.instanceMatrix.needsUpdate = true;
+    group.add(poles, heads);
+  }
+
+  // Bridge support piers for elevated bridge segments
+  const pierGeo = new THREE.BoxGeometry(2.4, 16, 2.4);
+  const pierMat = new THREE.MeshStandardMaterial({ color: 0x3b4454, roughness: 0.85, metalness: 0.2 });
+  const piers = new THREE.InstancedMesh(pierGeo, pierMat, 40);
+  let pierIdx = 0;
+  for (let i = 0; i < spline.samples.length && pierIdx < 40; i += 10) {
+    const s = spline.samples[i];
+    if (!s.isBridge) continue;
+    dummy.position.set(s.pos.x, s.pos.y - 8.2, s.pos.z);
+    dummy.rotation.set(0, Math.atan2(s.tangent.x, s.tangent.z), 0);
+    dummy.scale.set(1, 1, 1);
+    dummy.updateMatrix();
+    piers.setMatrixAt(pierIdx++, dummy.matrix);
+  }
+  if (pierIdx > 0) {
+    piers.count = pierIdx;
+    piers.instanceMatrix.needsUpdate = true;
+    group.add(piers);
+  } else {
+    pierGeo.dispose();
+    pierMat.dispose();
+  }
+
   if (spec.environment === 'city') {
     const count = 90;
     const bGeo = new THREE.BoxGeometry(1, 1, 1);
     const bMat = new THREE.MeshStandardMaterial({
-      color: 0x161d2b,
-      roughness: 0.45,
-      metalness: 0.65,
-      emissive: isNight ? 0x091a30 : 0x000000,
-      emissiveIntensity: 0.9
+      map: textures.buildingMap,
+      color: isNight ? 0xb4d6ff : 0x90a4bd,
+      roughness: 0.42,
+      metalness: 0.55,
+      emissive: isNight ? 0x102840 : 0x000000,
+      emissiveMap: textures.buildingMap,
+      emissiveIntensity: isNight ? 0.85 : 0
     });
     const inst = new THREE.InstancedMesh(bGeo, bMat, count);
 
@@ -650,19 +796,20 @@ export function buildTrackEnvironment(
   const postR = postL.clone();
   postR.position.x = gantrySpan * 0.5;
   const banner = new THREE.Mesh(
-    new THREE.BoxGeometry(gantrySpan + 1.2, 1.8, 1.2),
+    new THREE.BoxGeometry(gantrySpan + 1.2, 2.0, 1.2),
     new THREE.MeshStandardMaterial({
-      color: 0x0b0e14,
-      emissive: 0x00f0ff,
-      emissiveIntensity: 0.45
+      map: textures.bannerMap,
+      emissiveMap: textures.bannerMap,
+      emissive: 0xffffff,
+      emissiveIntensity: isNight ? 0.85 : 0.35
     })
   );
   banner.position.set(0, 8.6, 0);
   const redStrip = new THREE.Mesh(
     new THREE.BoxGeometry(gantrySpan * 0.9, 0.28, 1.3),
-    new THREE.MeshStandardMaterial({ color: 0xff2a4b, emissive: 0xff2a4b, emissiveIntensity: 1.8 })
+    new THREE.MeshStandardMaterial({ color: 0xff2a4b, emissive: 0xff2a4b, emissiveIntensity: 1.5 })
   );
-  redStrip.position.set(0, 7.65, 0);
+  redStrip.position.set(0, 7.55, 0);
   gantryGroup.add(postL, postR, banner, redStrip);
   group.add(gantryGroup);
 
@@ -671,7 +818,7 @@ export function buildTrackEnvironment(
   const beaconMat = new THREE.MeshStandardMaterial({
     color: 0x00f0ff,
     emissive: 0x00f0ff,
-    emissiveIntensity: isNight ? 2.0 : 0.7
+    emissiveIntensity: isNight ? 1.6 : 0.6
   });
   for (let c = 1; c < spline.checkpoints.length; c++) {
     const cp = spline.checkpoints[c];
@@ -686,8 +833,9 @@ export function buildTrackEnvironment(
     group.add(bL, bR);
   }
 
-  // 7. Environment-specific instanced scenery
-  addInstancedProps(group, spline, spec, isNight);
+  // 7. Gradient sky dome + Environment-specific instanced scenery
+  addSkyDome(group, spec.environment, isNight);
+  addInstancedProps(group, spline, spec, textures, isNight);
 
   return {
     group,

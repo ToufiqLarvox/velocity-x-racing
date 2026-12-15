@@ -362,6 +362,35 @@ export class AudioManager {
         lOsc.stop(now + 0.32);
       }
 
+      // Driving synthwave kick on every 2nd step + hi-hat offbeat
+      if (this.musicStep % 2 === 0) {
+        const kick = this.ctx.createOscillator();
+        const kGain = this.ctx.createGain();
+        kick.type = 'sine';
+        kick.frequency.setValueAtTime(115, now);
+        kick.frequency.exponentialRampToValueAtTime(38, now + 0.11);
+        kGain.gain.setValueAtTime(0.28, now);
+        kGain.gain.exponentialRampToValueAtTime(0.001, now + 0.13);
+        kick.connect(kGain);
+        kGain.connect(this.musicGain);
+        kick.start(now);
+        kick.stop(now + 0.14);
+      } else if (this.noiseBuffer) {
+        const hat = this.ctx.createBufferSource();
+        hat.buffer = this.noiseBuffer;
+        const hFilter = this.ctx.createBiquadFilter();
+        hFilter.type = 'highpass';
+        hFilter.frequency.value = 6500;
+        const hGain = this.ctx.createGain();
+        hGain.gain.setValueAtTime(0.06, now);
+        hGain.gain.exponentialRampToValueAtTime(0.001, now + 0.04);
+        hat.connect(hFilter);
+        hFilter.connect(hGain);
+        hGain.connect(this.musicGain);
+        hat.start(now);
+        hat.stop(now + 0.05);
+      }
+
       this.musicStep++;
     };
 

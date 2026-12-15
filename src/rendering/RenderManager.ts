@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
@@ -13,6 +14,7 @@ export class RenderManager {
 
   private composer: EffectComposer | null = null;
   private bloomPass: UnrealBloomPass | null = null;
+  private envRenderTarget: THREE.WebGLRenderTarget | null = null;
   private bloomActive = false;
 
   constructor(canvas: HTMLCanvasElement, initialQuality: QualityConfig) {
@@ -57,8 +59,23 @@ export class RenderManager {
     this.scene.add(this.sunLight);
     this.scene.add(this.sunLight.target);
 
+    this.setupEnvironmentReflections();
     this.setupComposer();
     this.applyQuality(initialQuality);
+  }
+
+  private setupEnvironmentReflections(): void {
+    try {
+      const pmrem = new THREE.PMREMGenerator(this.renderer);
+      const roomEnv = new RoomEnvironment();
+      this.envRenderTarget = pmrem.fromScene(roomEnv, 0.04);
+      this.scene.environment = this.envRenderTarget.texture;
+      this.scene.environmentIntensity = 0.72;
+      roomEnv.dispose();
+      pmrem.dispose();
+    } catch {
+      this.envRenderTarget = null;
+    }
   }
 
   public static isWebGLAvailable(): boolean {
@@ -113,6 +130,8 @@ export class RenderManager {
     this.camera.far = cfg.farPlane;
     this.camera.updateProjectionMatrix();
 
+    this.scene.environmentIntensity = cfg.tier === 'low' ? 0.3 : cfg.tier === 'medium' ? 0.58 : 0.78;
+
     this.bloomActive = cfg.bloomEnabled && this.composer !== null;
     if (this.composer) {
       this.composer.setPixelRatio(cfg.pixelRatio);
@@ -144,6 +163,7 @@ export class RenderManager {
   }
 
   public dispose(): void {
+    this.envRenderTarget?.dispose();
     this.composer?.dispose();
     this.renderer.dispose();
   }

@@ -48,6 +48,7 @@ export interface EngineCallbacks {
     distanceMeters: number;
     endlessScore: number;
     cameraMode: CameraMode;
+    isWrongWay: boolean;
     toast?: string;
   }) => void;
   onRaceFinish: (summary: RaceResultSummary) => void;
@@ -84,6 +85,7 @@ export class GameEngine {
   private isPlaying = false;
   private isPaused = false;
   private raceEnded = false;
+  private isWrongWay = false;
   private pendingToast: string | undefined;
 
   private animFrameId: number | null = null;
@@ -394,6 +396,8 @@ export class GameEngine {
       onCollision: (intensity) => {
         this.audioManager.playCollision(intensity);
         this.cameraController.triggerShake(intensity * 0.45);
+        const p = vehicle.getPosition(this.tmpPos);
+        this.effectsManager.spawnSparkBurst(p.x, p.y, p.z, Math.round(6 + intensity * 8));
       }
     });
   }
@@ -487,6 +491,10 @@ export class GameEngine {
       if (r.lastSnap) {
         r.rig.frontWheelSteerPivots[0].rotation.y = r.lastSnap.steerAngle;
         r.rig.frontWheelSteerPivots[1].rotation.y = r.lastSnap.steerAngle;
+        r.rig.frontWheelSteerPivots[0].position.y = r.lastSnap.wheelOffsetsY[0];
+        r.rig.frontWheelSteerPivots[1].position.y = r.lastSnap.wheelOffsetsY[1];
+        r.rig.wheelMeshes[2].position.y = r.lastSnap.wheelOffsetsY[2];
+        r.rig.wheelMeshes[3].position.y = r.lastSnap.wheelOffsetsY[3];
         for (let w = 0; w < 4; w++) {
           r.rig.wheelMeshes[w].rotation.x = r.lastSnap.wheelRotations[w];
         }
@@ -494,16 +502,20 @@ export class GameEngine {
         r.rig.setNitroActive(r.lastSnap.isNitroActive, this.elapsedSeconds);
 
         if (!this.isPaused && (r.lastSnap.isDrifting || (r.lastSnap.isOffRoad && r.lastSnap.speedMps > 12))) {
-          if (Math.random() < 0.45) {
+          const rearLeftOffset = new THREE.Vector3(-0.96, 0, 1.32).applyQuaternion(this.tmpQuat).add(this.tmpPos);
+          const rearRightOffset = new THREE.Vector3(0.96, 0, 1.32).applyQuaternion(this.tmpQuat).add(this.tmpPos);
+          if (Math.random() < 0.5) {
             const smokeColor = r.lastSnap.isOffRoad ? 0xb89c78 : 0xd6dee8;
-            this.effectsManager.spawnSmoke(this.tmpPos.x, this.tmpPos.y, this.tmpPos.z, smokeColor, 1);
+            this.effectsManager.spawnSmoke(rearLeftOffset.x, rearLeftOffset.y, rearLeftOffset.z, smokeColor, 0.9);
+            this.effectsManager.spawnSmoke(rearRightOffset.x, rearRightOffset.y, rearRightOffset.z, smokeColor, 0.9);
           }
-          if (r.lastSnap.isDrifting && Math.random() < 0.65) {
+          if (r.lastSnap.isDrifting && Math.random() < 0.72) {
             const yaw = Math.atan2(
               2 * (this.tmpQuat.w * this.tmpQuat.y + this.tmpQuat.x * this.tmpQuat.z),
               1 - 2 * (this.tmpQuat.y * this.tmpQuat.y + this.tmpQuat.z * this.tmpQuat.z)
             );
-            this.effectsManager.spawnSkidMark(this.tmpPos.x, this.tmpPos.y, this.tmpPos.z, yaw);
+            this.effectsManager.spawnSkidMark(rearLeftOffset.x, rearLeftOffset.y, rearLeftOffset.z, yaw);
+            this.effectsManager.spawnSkidMark(rearRightOffset.x, rearRightOffset.y, rearRightOffset.z, yaw);
           }
         }
       }
@@ -600,7 +612,10 @@ export class GameEngine {
           );
           r.vehicle.setOffRoad(proj.isOffRoad);
           this.enforceTrackContainment(r.vehicle, proj);
+          const fwd = new THREE.Vector3(0, 0, -1).applyQuaternion(q);
+          this.isWrongWay = (r.lastSnap?.speedMps ?? 0) > 6 && fwd.dot(proj.sample.tangent) < -0.55;
         } else if (this.endlessHighway) {
+          this.isWrongWay = false;
           const p = r.vehicle.getPosition();
           this.endlessHighway.update(p, snap.speedMps, fixedDt, () => {
             this.pendingToast = 'NEAR MISS +75';
@@ -635,7 +650,7 @@ export class GameEngine {
     proj: import('../rendering/TrackSpline').TrackProjection
   ): void {
     if (!this.trackEnv) return;
-    const maxLat = this.trackEnv.spline.roadWidth * 0.5 + this.trackEnv.spline.shoulderWidth - 0.85;
+    const maxLat = this.trackEnv.spline.roadWidth * 0.5 + this.trackEnv.spline.shoulderWidth - 1.15;
     const pos = vehicle.getPosition(this.tmpPos);
     const droppedBelow = pos.y < proj.sample.pos.y - 1.8;
 
@@ -726,6 +741,7 @@ export class GameEngine {
       distanceMeters: this.endlessHighway?.distanceMeters ?? 0,
       endlessScore: this.endlessHighway?.getScore() ?? 0,
       cameraMode: this.cameraController.getMode(),
+      isWrongWay: this.isWrongWay,
       toast
     });
   }

@@ -20,6 +20,7 @@ export interface VehicleStateSnapshot {
   damage: number;
   steerAngle: number;
   wheelRotations: [number, number, number, number];
+  wheelOffsetsY: [number, number, number, number];
   groundedWheels: number;
 }
 
@@ -36,6 +37,8 @@ export class VehiclePhysics {
   private currentSteer = 0;
   private currentGear = 1;
   private wheelSpinAngles: [number, number, number, number] = [0, 0, 0, 0];
+  private driftChargeTime = 0;
+  private driftMiniBoostTimer = 0;
   private isOffRoad = false;
   private tractionAssist = 0.78;
   private lastCollisionSpeedBoost = 0;
@@ -181,7 +184,7 @@ export class VehiclePhysics {
       if (this.tmpUp.y < 0.88) {
         const yawOnly = Math.atan2(-this.tmpForward.x, -this.tmpForward.z);
         const uprightQuat = new THREE.Quaternion().setFromEuler(new THREE.Euler(0, yawOnly, 0));
-        const blend = this.tmpUp.y < 0.5 ? 0.45 : 0.22;
+        const blend = this.tmpUp.y < 0.65 ? 0.85 : 0.28;
         this.tmpQuat.slerp(uprightQuat, blend);
         this.body.setRotation(
           { x: this.tmpQuat.x, y: this.tmpQuat.y, z: this.tmpQuat.z, w: this.tmpQuat.w },
@@ -227,11 +230,24 @@ export class VehiclePhysics {
     const nitroTopSpeedMult = isNitroActive ? 1.24 : 1.0;
     const effectiveMaxSpeed = this.stats.maxSpeed * damageFactor * offRoadFactor * nitroTopSpeedMult;
 
-    // Arcade drift state
+    // Arcade drift state & exit mini-boost
     const isDrifting =
       groundedWheels >= 2 &&
       Math.abs(forwardSpeed) > 10 &&
       (input.handbrake || Math.abs(lateralSpeed) > 6.5);
+
+    if (isDrifting) {
+      this.driftChargeTime += dt;
+    } else {
+      if (this.driftChargeTime >= 0.75 && input.throttle > 0.2) {
+        this.driftMiniBoostTimer = 1.1;
+        this.nitro = Math.min(this.maxNitro, this.nitro + 12);
+      }
+      this.driftChargeTime = 0;
+    }
+    if (this.driftMiniBoostTimer > 0) {
+      this.driftMiniBoostTimer = Math.max(0, this.driftMiniBoostTimer - dt);
+    }
 
     // Configure tire side friction dynamically for drift vs grip
     const gripBase = (0.72 + this.stats.handling * 0.06) * this.tractionAssist;
@@ -247,7 +263,12 @@ export class VehiclePhysics {
     let isBraking = false;
 
     const baseAccelForce = this.stats.mass * this.stats.acceleration * 1.95;
-    const nitroForceBonus = isNitroActive ? baseAccelForce * 0.62 : 0;
+    const miniBoostActive = this.driftMiniBoostTimer > 0;
+    const nitroForceBonus = isNitroActive
+      ? baseAccelForce * 0.62
+      : miniBoostActive
+      ? baseAccelForce * 0.35
+      : 0;
 
     if (input.throttle > 0.01) {
       if (forwardSpeed < -2.0) {
@@ -398,11 +419,16 @@ export class VehiclePhysics {
       rpm = Math.min(maxRpm, Math.max(1050, 1150 + wheelRpmFactor * 3650 + (isNitroActive ? 900 : 0)));
     }
 
-    // Spin wheels visually based on forward speed
+    // Spin wheels & compute suspension vertical travel offsets
     const wheelRadius = 0.35;
     const angularDist = (forwardSpeed / wheelRadius) * dt;
+    const wheelOffsetsY: [number, number, number, number] = [0.34, 0.34, 0.36, 0.36];
+    const baseY = [0.36, 0.36, 0.38, 0.38];
     for (let i = 0; i < 4; i++) {
       this.wheelSpinAngles[i] -= angularDist;
+      const suspLen = this.controller.wheelSuspensionLength(i) ?? 0.34;
+      const delta = Math.max(-0.18, Math.min(0.18, 0.34 - suspLen));
+      wheelOffsetsY[i] = baseY[i] + delta - 0.02;
     }
 
     this.lastCollisionSpeedBoost *= 0.85;
@@ -418,12 +444,13 @@ export class VehiclePhysics {
       nitro: this.nitro,
       maxNitro: this.maxNitro,
       isDrifting,
-      isNitroActive,
+      isNitroActive: isNitroActive || this.driftMiniBoostTimer > 0,
       isBraking,
       isOffRoad: this.isOffRoad,
       damage: Math.round(this.damage),
       steerAngle: this.currentSteer,
       wheelRotations: [...this.wheelSpinAngles] as [number, number, number, number],
+      wheelOffsetsY,
       groundedWheels
     };
   }

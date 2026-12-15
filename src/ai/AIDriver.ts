@@ -116,25 +116,42 @@ export class AIDriver {
       };
     }
 
-    // Overtake / obstacle avoidance check against nearby vehicles ahead
+    // Smart overtaking: check left & right lane clearance against cars within 24m ahead
     let targetAvoid = 0;
+    let leftClear = true;
+    let rightClear = true;
+    let blockedAhead = false;
+    let blockedSide = 0;
+
     for (const peer of peers) {
       if (peer.id === this.id) continue;
       const dx = peer.pos.x - this.tmpPos.x;
       const dz = peer.pos.z - this.tmpPos.z;
       const distSq = dx * dx + dz * dz;
-      if (distSq > 18 * 18 || distSq < 0.1) continue;
+      if (distSq > 24 * 24 || distSq < 0.1) continue;
       const forwardDot = dx * this.tmpForward.x + dz * this.tmpForward.z;
-      if (forwardDot > 0.5 && forwardDot < 16) {
-        const rightDot = dx * this.tmpRight.x + dz * this.tmpRight.z;
+      const rightDot = dx * this.tmpRight.x + dz * this.tmpRight.z;
+      if (forwardDot > 0.2 && forwardDot < 22) {
         if (Math.abs(rightDot) < 3.4) {
-          targetAvoid = rightDot >= 0 ? -4.2 : 4.2;
-          break;
+          blockedAhead = true;
+          blockedSide = rightDot;
+        } else if (rightDot < -2.2 && rightDot > -7.5) {
+          leftClear = false;
+        } else if (rightDot > 2.2 && rightDot < 7.5) {
+          rightClear = false;
         }
       }
     }
 
-    this.dynamicOffset = THREE.MathUtils.lerp(this.dynamicOffset, targetAvoid, Math.min(1, 4.5 * dt));
+    if (blockedAhead) {
+      if (blockedSide >= 0 && leftClear) targetAvoid = -4.6;
+      else if (blockedSide < 0 && rightClear) targetAvoid = 4.6;
+      else if (leftClear) targetAvoid = -4.6;
+      else if (rightClear) targetAvoid = 4.6;
+      else targetAvoid = blockedSide >= 0 ? -3.2 : 3.2;
+    }
+
+    this.dynamicOffset = THREE.MathUtils.lerp(this.dynamicOffset, targetAvoid, Math.min(1, cfg.reactionRate * 0.65 * dt));
     const maxOffset = spline.roadWidth * 0.5 - 2.4;
     const desiredLane = Math.max(-maxOffset, Math.min(maxOffset, this.laneOffset + this.dynamicOffset));
 

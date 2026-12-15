@@ -60,10 +60,12 @@ export class UIManager {
     speedVal?: HTMLElement;
     gearVal?: HTMLElement;
     rpmFill?: HTMLElement;
+    rpmArc?: SVGPathElement;
     nitroFill?: HTMLElement;
     dmgFill?: HTMLElement;
     fpsVal?: HTMLElement;
     countdownVal?: HTMLElement;
+    wrongWayVal?: HTMLElement;
     toastVal?: HTMLElement;
     vignette?: HTMLElement;
     endlessFinishBtn?: HTMLElement;
@@ -281,6 +283,27 @@ export class UIManager {
     });
   }
 
+  private buildTrackPreviewSvg(controlPoints: Array<{ x: number; z: number }>): string {
+    let minX = Infinity, maxX = -Infinity, minZ = Infinity, maxZ = -Infinity;
+    for (const p of controlPoints) {
+      if (p.x < minX) minX = p.x;
+      if (p.x > maxX) maxX = p.x;
+      if (p.z < minZ) minZ = p.z;
+      if (p.z > maxZ) maxZ = p.z;
+    }
+    const spanX = Math.max(1, maxX - minX);
+    const spanZ = Math.max(1, maxZ - minZ);
+    const scale = Math.min(100 / spanX, 56 / spanZ);
+    const ox = (120 - spanX * scale) * 0.5;
+    const oy = (72 - spanZ * scale) * 0.5;
+    const pts = controlPoints
+      .map((p) => `${(ox + (p.x - minX) * scale).toFixed(1)},${(oy + (p.z - minZ) * scale).toFixed(1)}`)
+      .join(' ');
+    return `<svg viewBox="0 0 120 72" width="100%" height="64" style="margin-top:6px;background:rgba(0,0,0,0.28);border-radius:6px;">
+      <polygon points="${pts}" fill="none" stroke="#00F0FF" stroke-width="3" stroke-linejoin="round" opacity="0.85"/>
+    </svg>`;
+  }
+
   private renderTrackSelect(): void {
     const records = this.saveManager.getData().personalRecords;
     const cards = TRACKS.map((t) => {
@@ -290,6 +313,7 @@ export class UIManager {
           <div>
             <span class="tag">${t.defaultLighting.toUpperCase()} • ${t.laps} LAPS</span>
             <h3 style="margin-top:8px;">${t.name}</h3>
+            ${this.buildTrackPreviewSvg(t.controlPoints)}
             <p style="margin-top:6px;">${t.subtitle}</p>
           </div>
           <div style="font-size:0.78rem;color:var(--text-muted);display:flex;justify-content:space-between;">
@@ -659,11 +683,25 @@ export class UIManager {
 
       <div class="hud-center-banner">
         <div class="countdown-text hidden" id="hud-countdown">3</div>
+        <div class="wrong-way-banner hidden" id="hud-wrong-way">⚠ WRONG WAY</div>
         <div class="toast-text hidden" id="hud-toast"></div>
       </div>
 
       <div class="hud-bottom">
         <div class="cluster-panel">
+          <div class="tach-arc-wrap">
+            <svg viewBox="0 0 180 54" class="tach-svg" aria-hidden="true">
+              <path d="M 14 48 A 80 80 0 0 1 166 48" fill="none" stroke="rgba(255,255,255,0.12)" stroke-width="6" stroke-linecap="round"/>
+              <path id="hud-rpm-arc" d="M 14 48 A 80 80 0 0 1 166 48" fill="none" stroke="url(#rpmGrad)" stroke-width="6" stroke-linecap="round" stroke-dasharray="178" stroke-dashoffset="155"/>
+              <defs>
+                <linearGradient id="rpmGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+                  <stop offset="0%" stop-color="#00F0FF"/>
+                  <stop offset="72%" stop-color="#FFB800"/>
+                  <stop offset="100%" stop-color="#FF2A4B"/>
+                </linearGradient>
+              </defs>
+            </svg>
+          </div>
           <div class="speed-row">
             <div>
               <span class="speed-num" id="hud-speed">0</span>
@@ -698,10 +736,12 @@ export class UIManager {
       speedVal: hudDiv.querySelector<HTMLElement>('#hud-speed') ?? undefined,
       gearVal: hudDiv.querySelector<HTMLElement>('#hud-gear') ?? undefined,
       rpmFill: hudDiv.querySelector<HTMLElement>('#hud-rpm') ?? undefined,
+      rpmArc: hudDiv.querySelector<SVGPathElement>('#hud-rpm-arc') ?? undefined,
       nitroFill: hudDiv.querySelector<HTMLElement>('#hud-nitro') ?? undefined,
       dmgFill: hudDiv.querySelector<HTMLElement>('#hud-dmg') ?? undefined,
       fpsVal: hudDiv.querySelector<HTMLElement>('#hud-fps') ?? undefined,
       countdownVal: hudDiv.querySelector<HTMLElement>('#hud-countdown') ?? undefined,
+      wrongWayVal: hudDiv.querySelector<HTMLElement>('#hud-wrong-way') ?? undefined,
       toastVal: hudDiv.querySelector<HTMLElement>('#hud-toast') ?? undefined,
       vignette: hudDiv.querySelector<HTMLElement>('#hud-vignette') ?? undefined
     };
@@ -730,6 +770,7 @@ export class UIManager {
       mode: GameMode;
       distanceMeters: number;
       endlessScore: number;
+      isWrongWay?: boolean;
       toast?: string;
     }
   ): void {
@@ -742,9 +783,15 @@ export class UIManager {
     if (this.hudEls.gearVal) {
       this.hudEls.gearVal.textContent = player.gear === 0 ? 'R' : String(player.gear);
     }
+    const rpmRatio = Math.min(1, Math.max(0, player.rpm / player.maxRpm));
     if (this.hudEls.rpmFill) {
-      const pct = Math.min(100, (player.rpm / player.maxRpm) * 100);
-      this.hudEls.rpmFill.style.width = `${pct.toFixed(1)}%`;
+      this.hudEls.rpmFill.style.width = `${(rpmRatio * 100).toFixed(1)}%`;
+    }
+    if (this.hudEls.rpmArc) {
+      this.hudEls.rpmArc.style.strokeDashoffset = (178 * (1 - rpmRatio)).toFixed(1);
+    }
+    if (this.hudEls.wrongWayVal) {
+      this.hudEls.wrongWayVal.classList.toggle('hidden', !extras.isWrongWay);
     }
     if (this.hudEls.nitroFill) {
       const pct = Math.min(100, (player.nitro / Math.max(1, player.maxNitro)) * 100);

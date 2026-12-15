@@ -5,6 +5,8 @@ export interface TrackTextureSet {
   asphaltRoughness: THREE.CanvasTexture;
   curbMap: THREE.CanvasTexture;
   finishMap: THREE.CanvasTexture;
+  bannerMap: THREE.CanvasTexture;
+  buildingMap: THREE.CanvasTexture;
   dispose: () => void;
 }
 
@@ -26,17 +28,21 @@ export function createTrackTextures(env: 'city' | 'mountain' | 'desert' | 'coast
   ctx.fillStyle = baseTone;
   ctx.fillRect(0, 0, 512, 512);
 
-  // Subtle aggregate grain
+  // Subtle aggregate grain + subtle tire wear tracks
+  ctx.fillStyle = 'rgba(0, 0, 0, 0.14)';
+  ctx.fillRect(110, 0, 68, 512);
+  ctx.fillRect(334, 0, 68, 512);
+
   for (let i = 0; i < 6500; i++) {
     const x = Math.random() * 512;
     const y = Math.random() * 512;
-    const shade = Math.random() > 0.5 ? 'rgba(255,255,255,0.045)' : 'rgba(0,0,0,0.09)';
+    const shade = Math.random() > 0.5 ? 'rgba(255,255,255,0.045)' : 'rgba(0,0,0,0.1)';
     ctx.fillStyle = shade;
     ctx.fillRect(x, y, 2, 2);
   }
 
   // Side edge lines
-  ctx.fillStyle = env === 'city' ? '#00f0ff' : '#e6ebf2';
+  ctx.fillStyle = env === 'city' ? '#00f0ff' : '#eef3fa';
   ctx.fillRect(18, 0, 10, 512);
   ctx.fillRect(484, 0, 10, 512);
 
@@ -57,10 +63,10 @@ export function createTrackTextures(env: 'city' | 'mountain' | 'desert' | 'coast
   roughCanvas.width = 256;
   roughCanvas.height = 256;
   const rctx = roughCanvas.getContext('2d')!;
-  rctx.fillStyle = env === 'city' ? '#707070' : '#b8b8b8';
+  rctx.fillStyle = env === 'city' ? '#686868' : '#b8b8b8';
   rctx.fillRect(0, 0, 256, 256);
   for (let i = 0; i < 2400; i++) {
-    const v = 90 + Math.floor(Math.random() * 110);
+    const v = 85 + Math.floor(Math.random() * 115);
     rctx.fillStyle = `rgb(${v},${v},${v})`;
     rctx.fillRect(Math.random() * 256, Math.random() * 256, 3, 3);
   }
@@ -102,16 +108,59 @@ export function createTrackTextures(env: 'city' | 'mountain' | 'desert' | 'coast
   finishMap.wrapT = THREE.ClampToEdgeWrapping;
   finishMap.colorSpace = THREE.SRGBColorSpace;
 
+  // 5. Start/Finish overhead gantry signage
+  const bannerCanvas = document.createElement('canvas');
+  bannerCanvas.width = 512;
+  bannerCanvas.height = 128;
+  const bctx = bannerCanvas.getContext('2d')!;
+  bctx.fillStyle = '#0b0e14';
+  bctx.fillRect(0, 0, 512, 128);
+  bctx.fillStyle = '#00f0ff';
+  bctx.fillRect(0, 0, 512, 10);
+  bctx.fillStyle = '#ff2a4b';
+  bctx.fillRect(0, 118, 512, 10);
+  bctx.font = 'italic bold 56px Segoe UI, sans-serif';
+  bctx.textAlign = 'center';
+  bctx.textBaseline = 'middle';
+  bctx.fillStyle = '#ffffff';
+  bctx.fillText('VELOCITY X', 256, 64);
+  const bannerMap = new THREE.CanvasTexture(bannerCanvas);
+  bannerMap.colorSpace = THREE.SRGBColorSpace;
+
+  // 6. Skyscraper lit window grid texture
+  const bldgCanvas = document.createElement('canvas');
+  bldgCanvas.width = 128;
+  bldgCanvas.height = 256;
+  const blctx = bldgCanvas.getContext('2d')!;
+  blctx.fillStyle = '#101624';
+  blctx.fillRect(0, 0, 128, 256);
+  for (let y = 10; y < 246; y += 16) {
+    for (let x = 8; x < 120; x += 18) {
+      const r = Math.random();
+      if (r < 0.28) continue;
+      blctx.fillStyle = r > 0.85 ? '#ff2a4b' : r > 0.55 ? '#00f0ff' : '#6cb4ee';
+      blctx.fillRect(x, y, 10, 8);
+    }
+  }
+  const buildingMap = new THREE.CanvasTexture(bldgCanvas);
+  buildingMap.wrapS = THREE.RepeatWrapping;
+  buildingMap.wrapT = THREE.RepeatWrapping;
+  buildingMap.colorSpace = THREE.SRGBColorSpace;
+
   return {
     asphaltMap,
     asphaltRoughness,
     curbMap,
     finishMap,
+    bannerMap,
+    buildingMap,
     dispose: () => {
       asphaltMap.dispose();
       asphaltRoughness.dispose();
       curbMap.dispose();
       finishMap.dispose();
+      bannerMap.dispose();
+      buildingMap.dispose();
     }
   };
 }

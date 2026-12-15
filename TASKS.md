@@ -53,3 +53,4 @@
 ## Phase 10: Final Production Build & Documentation
 - [x] Verify `tsc --noEmit`, `npm test`, and `npm run build`
 - [x] Finalize `TEST_REPORT.md` after follow-up browser verification
+- [x] Upgrade car 3D meshes + PMREM reflections, sky dome, streetlights, drift boost, smart AI overtaking, radial HUD tachometer, Wrong-Way warning, and drum-backed synthwave BGM

@@ -130,6 +130,27 @@ export class EffectsManager {
     }
   }
 
+  public spawnSparkBurst(x: number, y: number, z: number, count = 8): void {
+    let spawned = 0;
+    for (let i = 0; i < this.maxParticles && spawned < count; i++) {
+      const p = this.particles[i];
+      if (!p.active) {
+        p.active = true;
+        p.life = 0;
+        p.maxLife = 0.24 + Math.random() * 0.16;
+        p.pos.set(x, y + 0.4, z);
+        p.vel.set(
+          (Math.random() - 0.5) * 14,
+          3 + Math.random() * 6,
+          (Math.random() - 0.5) * 14
+        );
+        p.scale = 0.38;
+        p.color.setHex(spawned % 2 === 0 ? 0xffb800 : 0xff5500);
+        spawned++;
+      }
+    }
+  }
+
   public spawnSkidMark(x: number, y: number, z: number, yawRad: number): void {
     const slot = this.skids[this.skidCursor];
     this.skidCursor = (this.skidCursor + 1) % this.maxSkids;
