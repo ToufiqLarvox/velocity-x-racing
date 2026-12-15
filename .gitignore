@@ -24,11 +24,16 @@ Thumbs.db
 .vscode/
 .idea/
 
-# Environment variables
+# Environment & Secrets
 .env
 .env.*
 !.env.example
+*.pem
+*.key
+*.keystore
+*.jks
 
-# Capacitor native builds (generated later if packaged)
+# Netlify & Capacitor native builds
+.netlify/
 android/
 ios/

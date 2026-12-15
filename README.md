@@ -1,6 +1,8 @@
 # Velocity X — Ultimate Racing
 
-A complete, playable 3D arcade car racing game built with **Three.js**, **Rapier3D** (`@dimforge/rapier3d-compat`), **TypeScript**, **Vite**, and **Web Audio API**. Engineered for Windows desktop browsers, Android mobile landscape browsers, installable Progressive Web Apps (PWA), and future Capacitor Android APK packaging.
+![Velocity X — Ultimate Racing Preview](./public/preview.png)
+
+A complete, playable 3D arcade car racing game built with **Three.js**, **Rapier3D** (`@dimforge/rapier3d-compat`), **TypeScript**, **Vite**, and **Web Audio API**. Engineered for Windows desktop browsers, Android mobile landscape browsers, installable Progressive Web Apps (PWA), and Capacitor Android APK packaging.
 
 ## Features
 
@@ -35,7 +37,7 @@ A complete, playable 3D arcade car racing game built with **Three.js**, **Rapier
 | Reset Car | `R` | `RST` |
 | Pause / Resume | `Escape` | `❚❚` |
 
-## Getting Started
+## Setup & Development
 
 ### Prerequisites
 - Node.js 20+ and npm 10+
@@ -45,7 +47,7 @@ A complete, playable 3D arcade car racing game built with **Three.js**, **Rapier
 npm install
 ```
 
-### Development
+### Run Locally
 ```bash
 npm run dev
 ```
@@ -56,21 +58,20 @@ npm run typecheck
 npm test
 ```
 
-### Production Build & Preview
+### Production Build & Local Preview
 ```bash
 npm run build
 npm run preview
 ```
 
-## Production Build & Deployment
+## Deployment
+- **Production Build Location**: `dist/`
+- **Netlify Static Hosting**: Preconfigured via [`netlify.toml`](./netlify.toml) (`command = "npm run build"`, `publish = "dist"`, PWA service worker cache headers, and security headers).
+- See [`DEPLOYMENT.md`](./DEPLOYMENT.md) for full Netlify, GitHub Pages, and Capacitor Android APK instructions.
 
-- **Production Build Location**: `dist/` (`dist/index.html`, `dist/manifest.webmanifest`, `dist/sw.js`, `dist/registerSW.js`, `dist/assets/`).
-- **Static Hosting Deployment** (GitHub Pages, Netlify, Vercel, Cloudflare Pages, Nginx):
-  1. Run `npm run build`.
-  2. Upload the contents of `dist/` to any static HTTPS host (HTTPS is required for PWA Service Worker registration outside `localhost`).
-- **Android APK Packaging (Capacitor)**:
-  1. Ensure `capacitor.config.json` (`webDir: "dist"`) is present.
-  2. Install `@capacitor/core` and `@capacitor/android`, run `npx cap add android`, `npm run build`, and `npx cap sync android`, then build via Android Studio.
+## Licensing & Attribution
+- All 3D car/environment models, textures, icons, and procedural Web Audio sound effects are original to this project (`v1.0.0`).
+- Third-party open-source dependencies (`three`, `@dimforge/rapier3d-compat`, `vite`, `typescript`, `vite-plugin-pwa`, `vitest`, `jsdom`) and their licenses are documented in [`ASSET_LICENSES.md`](./ASSET_LICENSES.md).
 
 ## Project Structure
 

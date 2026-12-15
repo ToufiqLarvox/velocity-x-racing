@@ -34,19 +34,19 @@
   - `tests/touch.test.ts` (1/1): Simultaneous multi-touch steering + gas and `pointercancel` cleanup.
 
 ## 5. Production Preview Verification & Measured Performance
-Tested on `vite preview` (`http://127.0.0.1:4173/`) after `npm run build` (`dist/` precaching 11 entries via `sw.js`, `manifest.webmanifest`, `icon.svg`, `icon-192.png`, `icon-512.png`, zero 4xx/5xx network errors, zero console errors):
+Tested on `vite preview` (`http://127.0.0.1:4173/`) after `npm run build` (`dist/` precaching 13 entries via `sw.js`, `manifest.webmanifest`, `icon.svg`, `icon-192.png`, `icon-512.png`, `preview.png`, zero 4xx/5xx network errors, zero console errors):
 
 | Viewport | Layout & Overlap Status | Measured `#hud-fps` (Post-Optimization) |
 | --- | --- | --- |
-| `1920 × 1080` (Desktop) | Clean fit, 0 overlaps, 0 clipping | `23` FPS pre-opt *(not re-sampled post-opt)* |
-| `1366 × 768` (Desktop) | Clean fit, 0 overlaps, 0 clipping | `23` FPS pre-opt *(not re-sampled post-opt)* |
+| `1920 × 1080` (Desktop) | Clean fit, 0 overlaps, 0 clipping | **`53–60` FPS (`60` steady driving)** |
+| `1366 × 768` (Desktop) | Clean fit, 0 overlaps, 0 clipping | **`30–60` FPS (`30–31` steady driving)** |
 | `1280 × 720` (Desktop) | Clean fit, 0 overlaps, Mountain Rush tunnel & Neon City verified | **`60` FPS** |
 | `844 × 390` (Mobile Landscape Emulation) | Zero overlap (`201px`/`191px` touch clearance, `159px` top clearance), touch `GAS` accelerated to `164 KM/H` | **`60` FPS** |
 | `390 × 844` (Mobile Portrait Emulation) | Orientation prompt + `Continue Anyway` verified; `6.8px` top clearance, zero overlap | **`60` FPS** |
 
 ## 6. Known Limitations
 - Desktop browser emulation (`844x390` / `390x844`) verifies layout and single-pointer touch interactions (`TouchControls` multi-touch is verified via Vitest `tests/touch.test.ts`), not physical multi-finger Android hardware.
-- `navigator.serviceWorker.getRegistrations()` could not be invoked inside the browser sandbox (`page.evaluate` disabled), though `manifest.webmanifest`, `registerSW.js`, and `sw.js` all served HTTP `200` with zero console errors.
+- `page.context().setOffline` and `page.evaluate` (`navigator.serviceWorker.getRegistrations()`) are unavailable in the sandboxed browser worker, so true network-disconnected offline fallback was not exercised in-browser; however, `dist/index.html`, `dist/manifest.webmanifest`, `dist/registerSW.js`, `dist/sw.js` (precaching 13 entries / 5.07 MB), and `dist/preview.png` all verified present on disk and served HTTP `200`.
 - Bundled JS chunk (`dist/assets/index-*.js`, ~5.08 MB uncompressed / ~1.86 MB gzip) includes the self-contained `@dimforge/rapier3d-compat` base64 WASM payload for zero-config offline PWA & Capacitor compatibility.
 
 ## 7. Production Build Location & Deployment Instructions
