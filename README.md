@@ -1,6 +1,6 @@
 # Velocity X — Ultimate Racing
 
-A polished, playable 3D arcade car racing game built with **Three.js**, **Rapier3D** (`@dimforge/rapier3d-compat`), **TypeScript**, **Vite**, and **Web Audio API**. Designed for Windows desktop browsers, Android mobile landscape browsers, installable Progressive Web Apps (PWA), and future Capacitor Android APK packaging.
+A complete, playable 3D arcade car racing game built with **Three.js**, **Rapier3D** (`@dimforge/rapier3d-compat`), **TypeScript**, **Vite**, and **Web Audio API**. Engineered for Windows desktop browsers, Android mobile landscape browsers, installable Progressive Web Apps (PWA), and future Capacitor Android APK packaging.
 
 ## Features
 
@@ -8,19 +8,19 @@ A polished, playable 3D arcade car racing game built with **Three.js**, **Rapier
   - **Circuit Racing**: 3-lap races against 3 AI opponents with sequential checkpoint validation, real-time ranking, and prize credits.
   - **Time Trial**: Solo pace challenge with personal best tracking and a translucent cyan Ghost Car replaying your best lap.
   - **Endless Highway**: Procedurally recycled 3-lane highway with escalating AI traffic, near-miss score bonuses, and high-score tracking.
-- **5 Original Fictional Cars & 3D Garage**
+- **5 Original Fictional Cars & Animated 3D Garage**
   - *VX-01 Apex*, *Kurogane GT*, *Spectre R9*, *Titan V12*, and *Hyperion X*
-  - Interactive drag-to-rotate 3D showroom preview, 8 paint finishes, 4 wheel rim styles, and 3-tier Engine, Handling, and Nitro upgrades.
+  - Sculpted extruded supercar bodies, glossy `RoomEnvironment` PBR clearcoat reflections, multi-part wheels with brake discs/calipers, drag-to-rotate 3D showroom preview, 8 paint finishes, 4 wheel rim styles, and 3-tier Engine, Handling, and Nitro upgrades.
 - **4 Distinct Racing Environments**
-  - *Neon City*, *Mountain Rush* (with illuminated mountain tunnel), *Desert Storm*, and *Coastal Highway* (with ocean viaducts) — each supporting Day & Night presets.
+  - *Neon City*, *Mountain Rush* (with illuminated rock tunnel), *Desert Storm*, and *Coastal Highway* (with ocean viaducts & sandbars) — each supporting Day & Night presets and gradient shader sky domes.
 - **Physics, AI & Effects**
-  - Fixed `1/60s` Rapier3D dynamic chassis + 4-wheel raycast suspension, arcade handbrake drifting, nitro boost, off-road drag, and checkpoint recovery (`R`).
-  - Waypoint/spline AI with curve-aware braking, obstacle avoidance, overtaking offsets, stuck recovery, and Easy / Medium / Hard difficulty levels.
-  - Procedural Web Audio synthesizer (RPM engine note, gear shift, tire screech, nitro whoosh, collision impacts, countdown, victory fanfare, and synthwave BGM) with independent Master / Music / SFX volume sliders.
-  - Pooled tire smoke/dust particles, fading skid marks, nitro exhaust flames, optional rain, optional bloom, and adaptive FPS quality scaling (`Auto`, `Low`, `Medium`, `High`).
+  - Fixed `1/60s` Rapier3D dynamic chassis + 4-wheel raycast suspension, visual suspension compression, arcade handbrake drifting with exit mini-turbo boost, nitro boost & recharge, off-road drag, barrier containment, upright stabilization, and checkpoint recovery (`R`).
+  - Spline-based AI with curve-aware braking, two-sided lane-clearance overtaking, stuck recovery, and Easy / Medium / Hard difficulty presets.
+  - Procedural Web Audio synthesizer (RPM engine note, gear shift, tire screech, nitro whoosh, collision impacts, countdown, victory fanfare, and drum-backed synthwave BGM) with independent Master / Music / SFX volume sliders.
+  - Pooled twin rear-wheel tire smoke/dust, twin fading skid marks, collision sparks, nitro exhaust flames, optional rain, optional bloom, and `Auto` / `Low` / `Medium` / `High` graphics presets.
 - **Desktop & Mobile Ready**
-  - Full keyboard controls + multi-touch landscape controls with `pointercancel` safety and orientation guidance.
-  - Versioned `localStorage` persistence (`velocity_x_save_v1`), PWA manifest & offline Workbox service worker, and `capacitor.config.json`.
+  - Keyboard controls (scroll prevention + focus-loss clear) + multi-touch landscape controls (`pointercancel` safe) + responsive portrait/landscape layout (`1920x1080`, `1366x768`, `1280x720`, `844x390`, `390x844`).
+  - Versioned `localStorage` persistence (`velocity_x_save_v1`), PWA manifest & Workbox offline service worker, and `capacitor.config.json`.
 
 ## Controls
 
@@ -56,16 +56,25 @@ npm run typecheck
 npm test
 ```
 
-### Production Build (Static + PWA)
+### Production Build & Preview
 ```bash
 npm run build
 npm run preview
 ```
-The production bundle is output to `dist/` and is ready for static hosting (GitHub Pages, Netlify, Vercel, Cloudflare Pages) or Capacitor Android wrapping (`npx cap sync android` after adding `@capacitor/android`).
+
+## Production Build & Deployment
+
+- **Production Build Location**: `dist/` (`dist/index.html`, `dist/manifest.webmanifest`, `dist/sw.js`, `dist/registerSW.js`, `dist/assets/`).
+- **Static Hosting Deployment** (GitHub Pages, Netlify, Vercel, Cloudflare Pages, Nginx):
+  1. Run `npm run build`.
+  2. Upload the contents of `dist/` to any static HTTPS host (HTTPS is required for PWA Service Worker registration outside `localhost`).
+- **Android APK Packaging (Capacitor)**:
+  1. Ensure `capacitor.config.json` (`webDir: "dist"`) is present.
+  2. Install `@capacitor/core` and `@capacitor/android`, run `npx cap add android`, `npm run build`, and `npx cap sync android`, then build via Android Studio.
 
 ## Project Structure
 
-- `src/types/` — Strongly typed interfaces for cars, tracks, telemetry, settings, and saves
+- `src/types/` — Shared TypeScript interfaces
 - `src/data/` — 5 vehicle specifications and 4 spline track definitions
 - `src/core/` — `GameEngine` fixed-timestep loop, race orchestration, and showroom controller
 - `src/physics/` — `PhysicsWorld` and `VehiclePhysics` Rapier3D suspension/arcade controller

@@ -1,33 +1,60 @@
-# Test Report — Velocity X: Ultimate Racing
+# Final Audit & Test Report — Velocity X: Ultimate Racing
 
-## 1. Automated Unit & Integration Tests (Vitest)
-Executed via `npm test` (`vitest run`) across 6 test files (10 tests total):
+## 1. Implemented Features
+- **Core 3D Engine & Physics**: Fixed `1/60s` Rapier3D (`@dimforge/rapier3d-compat`) rigid-body chassis + 4-wheel raycast suspension, visual wheel travel compression, 6-speed gearbox & RPM simulation, reverse gear, handbrake drifting with drift-exit mini-turbo, nitro boost/recharge, off-road slowdown, track containment, upright stabilization, and checkpoint car reset (`R`).
+- **3 Game Modes**:
+  - *Circuit Racing* (3 laps vs 3 AI opponents, Easy/Medium/Hard, sequential checkpoints, real-time ranking, podium rewards).
+  - *Time Trial* (solo pace, personal best lap persistence, interpolated translucent cyan Ghost Car).
+  - *Endless Highway* (recycled 3-lane highway, escalating traffic, near-miss `+75` bonuses, Bank Score & damage termination).
+- **5 Original Vehicles & 3D Garage**: *VX-01 Apex*, *Kurogane GT*, *Spectre R9*, *Titan V12*, *Hyperion X* with extruded sculpted bodies, `RoomEnvironment` PMREM clearcoat reflections, multi-part wheels + brake calipers, 8 paint finishes, 4 wheel rim styles, 3-tier Engine/Handling/Nitro upgrades, and drag-to-rotate 3D preview.
+- **4 Racing Environments**: *Neon City*, *Mountain Rush* (tunnel), *Desert Storm*, and *Coastal Highway* (ocean viaduct + sandbars), each with gradient shader sky domes, Day/Night lighting presets, and SVG circuit map previews.
+- **UI, Controls, Audio & PWA**: 13 functional screens, radial SVG tachometer + digital HUD + live mini-map + Wrong-Way alert, keyboard + multi-touch controls (`pointercancel` safe), Web Audio procedural SFX & synthwave BGM, versioned `localStorage` (`velocity_x_save_v1`), `manifest.webmanifest`, Workbox `sw.js`, and `capacitor.config.json`.
 
-| Test Suite | Scope Verified | Status |
+## 2. Missing / Deferred Features
+- **Physical Android APK Compilation**: `capacitor.config.json` is configured (`webDir: "dist"`), but native `@capacitor/android` Gradle project generation and physical Android APK signing were not executed in this web repository.
+- **Physical Device Touch & GPU Profiling**: Multi-touch hardware chords and physical Android/Intel thermal throttling were not tested on physical hardware (verified via Vitest + desktop browser viewport emulation).
+
+## 3. Fixed Bugs During Development & Final Audit
+1. **Rapier Engine Force Direction & Suspension Stiffness** (`VehiclePhysics.ts`): Fixed positive force axis (`+Z` vs `-Z` forward), raised suspension stiffness/travel, and removed accumulating `addForce` downforce so all 4 wheels stay grounded and reverse works cleanly.
+2. **Detached TouchControls DOM Bug** (`UIManager.ts`): Isolated screen rendering inside `.screen-host` so navigating menus never detaches `TouchControls` from `#ui-root`.
+3. **Inverted Road & Curb Winding Order** (`TrackMeshBuilder.ts`): Fixed `buildRibbonGeometry` indices (`a, b, c, b, d, c`) so road/curb normals point `+Y` upward instead of culling from above.
+4. **Showroom Headlight Glare & Garage Height Overflow** (`GameEngine.ts`, `style.css`): Added studio key/rim lights with dimmed showroom headlights and constrained Garage height to `100%` viewport.
+5. **Coastal Sandbars & Wall-Impact Flips** (`TrackMeshBuilder.ts`, `GameEngine.ts`, `VehiclePhysics.ts`, `CameraController.ts`): Pushed sandbars clear outside guardrails, added spline track containment, added upright slerp clamping, and flattened chase camera forward vector.
+6. **Showroom Drag Listener Leak & Draw-Call Bottleneck** (`UIManager.ts`, `CarMeshBuilder.ts`, `TrackMeshBuilder.ts`, `PerformanceManager.ts`): Replaced leaked `window` pointer listeners with pointer-captured `area` listeners, merged wheel rim/spoke geometries into 1 draw call per wheel, instanced checkpoint beacons/tunnels/gantries, and disabled multi-pass bloom on `Medium`/`Low` tiers (lifting measured preview FPS from `23` FPS to **`60` FPS**).
+7. **Portrait `390x844` Top HUD Overlap** (`style.css`): Added `margin-top: 42px` on `.hud-top` in portrait mobile so `.touch-top-actions` (`CAM`, `RST`, `❚❚`) clears `POS`/`LAP`/`TIME` cleanly.
+
+## 4. Automated Test Results (Vitest & TypeScript)
+- `npm run typecheck` (`tsc --noEmit`): **Passed** (0 errors).
+- `npm test` (`vitest run`): **Passed 6/6 files (10/10 tests)**:
+  - `tests/physics.test.ts` (2/2): Forward `-Z` acceleration, `-X` steering, nitro drain, brake-to-reverse, and upright stability on high-speed wall impacts.
+  - `tests/tracks.test.ts` (1/1): Closed-loop continuity, non-self-intersection, checkpoint count, and on/off-road projection across all 4 tracks.
+  - `tests/race.test.ts` (2/2): Countdown, strict sequential checkpoint enforcement, 2-lap finish & ranking, and ghost sample interpolation.
+  - `tests/ai.test.ts` (2/2): AI countdown hold & spline driving; keyboard + touch input merging & blur clearing.
+  - `tests/save.test.ts` (2/2): Default save, corrupted JSON recovery, unlocks, upgrades, customization, settings, and record persistence.
+  - `tests/touch.test.ts` (1/1): Simultaneous multi-touch steering + gas and `pointercancel` cleanup.
+
+## 5. Production Preview Verification & Measured Performance
+Tested on `vite preview` (`http://127.0.0.1:4173/`) after `npm run build` (`dist/` precaching 11 entries via `sw.js`, `manifest.webmanifest`, `icon.svg`, `icon-192.png`, `icon-512.png`, zero 4xx/5xx network errors, zero console errors):
+
+| Viewport | Layout & Overlap Status | Measured `#hud-fps` (Post-Optimization) |
 | --- | --- | --- |
-| `tests/physics.test.ts` | Rapier3D WASM init, 4-wheel suspension grounding, `-Z` forward acceleration, `-X` left steering, nitro drain, brake-to-reverse, and upright stability on high-speed angled wall impacts | Passed (2/2) |
-| `tests/tracks.test.ts` | All 4 tracks (`neon-city`, `mountain-rush`, `desert-storm`, `coastal-highway`) spline closure, non-self-intersection, checkpoint count, on-road vs off-road projection | Passed (1/1) |
-| `tests/race.test.ts` | Countdown transition, strict sequential checkpoint validation (blocks lap skipping), 2-lap finish & ranking, Time Trial ghost sample interpolation | Passed (2/2) |
-| `tests/ai.test.ts` | `AIDriver` countdown hold, spline steering/progress, `InputManager` keyboard + touch merging & blur input clearing | Passed (2/2) |
-| `tests/save.test.ts` | Versioned `localStorage` defaults, corrupted JSON recovery, car unlocks, upgrades, paint/wheel customization, settings & record persistence | Passed (2/2) |
-| `tests/touch.test.ts` | `TouchControls` simultaneous multi-touch steering + gas and `pointercancel` cleanup | Passed (1/1) |
+| `1920 × 1080` (Desktop) | Clean fit, 0 overlaps, 0 clipping | `23` FPS pre-opt *(not re-sampled post-opt)* |
+| `1366 × 768` (Desktop) | Clean fit, 0 overlaps, 0 clipping | `23` FPS pre-opt *(not re-sampled post-opt)* |
+| `1280 × 720` (Desktop) | Clean fit, 0 overlaps, Mountain Rush tunnel & Neon City verified | **`60` FPS** |
+| `844 × 390` (Mobile Landscape Emulation) | Zero overlap (`201px`/`191px` touch clearance, `159px` top clearance), touch `GAS` accelerated to `164 KM/H` | **`60` FPS** |
+| `390 × 844` (Mobile Portrait Emulation) | Orientation prompt + `Continue Anyway` verified; `6.8px` top clearance, zero overlap | **`60` FPS** |
 
-## 2. TypeScript & Production Build Verification
-- `npx tsc --noEmit` (`npm run typecheck`): Passed with 0 errors.
-- `npm run build`: Passed (`vite v8.4.4` + `vite-plugin-pwa v2.0.0`), generating `dist/index.html`, `dist/manifest.webmanifest`, `dist/sw.js`, and precaching 11 entries (~4.94 MiB).
+## 6. Known Limitations
+- Desktop browser emulation (`844x390` / `390x844`) verifies layout and single-pointer touch interactions (`TouchControls` multi-touch is verified via Vitest `tests/touch.test.ts`), not physical multi-finger Android hardware.
+- `navigator.serviceWorker.getRegistrations()` could not be invoked inside the browser sandbox (`page.evaluate` disabled), though `manifest.webmanifest`, `registerSW.js`, and `sw.js` all served HTTP `200` with zero console errors.
+- Bundled JS chunk (`dist/assets/index-*.js`, ~5.08 MB uncompressed / ~1.86 MB gzip) includes the self-contained `@dimforge/rapier3d-compat` base64 WASM payload for zero-config offline PWA & Capacitor compatibility.
 
-## 3. Automated Browser Verification (Antigravity Browser Emulation)
-Verified against the live Vite dev server (`http://localhost:5173/`) on both Desktop (`1280x720`) and Mobile Landscape (`844x390`) viewports:
-
-- **Desktop (`1280x720`)**:
-  - **Main Menu, Showroom & Garage**: Studio key/rim lighting cleanly illuminates all 5 cars (*VX-01 Apex*, *Kurogane GT*, *Spectre R9*, *Titan V12*, *Hyperion X*) without headlight bloom glare; Garage fits within `1280x720` (`height: 720`) with left sidebar clear of the 3D car preview; Engine Lv 1 upgrade purchase deducted 400 CR (`500 -> 100 CR`) and persisted.
-  - **Upgraded Visuals, HUD & Audio**: Verified glossy PMREM clearcoat reflections and sculpted extruded car bodies with brake discs/calipers in Garage (`1280x720`), SVG circuit outline previews on all 4 Track Selection cards, gradient night sky dome + lit skyscraper windows + `"VELOCITY X"` start gantry + streetlights on *Neon City*, animated radial `#hud-rpm-arc` tachometer, twin rear-wheel drift smoke & skid marks, and `⚠ WRONG WAY` banner when driving opposite the circuit direction.
-  - **Coastal Highway & Endless Highway**: Verified dark asphalt vs ocean/sand contrast, non-clipping sandbars, high-speed guardrail containment (`176 -> 119 km/h`), steady reverse camera, and Endless `SCORE` / `DISTANCE` / `INTEGRITY` -> **Bank Score** -> Results (`+50 CR`) -> Leaderboard update.
-- **Mobile Landscape Emulation (`844x390`)**:
-  - Main Menu renders a compact 2x3 button grid well below the title/subtitle.
-  - `.cluster-panel` centers at bottom (`344.5..499.5`) with `188.5–198.5px` horizontal clearance from `.touch-controls` (`◀`, `▶`, `NITRO`, `DRIFT`, `BRAKE`, `GAS`), zero duplicate utility buttons, and working touch `GAS`/`NITRO`/`◀` input.
-- **Console / Runtime Errors**: Zero console or page errors observed across all verified steps.
-
-## 4. Environment Distinction & Known Limitations
-- **Browser Mobile Emulation vs Physical Android Device**: Mobile layout and touch pointer interactions were verified in automated desktop browser viewport emulation (`844x390`), **not** on a physical Android hardware device or Capacitor APK build.
-- **Full 3-Lap Interactive Race Completion**: Automated browser runs verified countdown, driving, barriers, pause/resume/restart, and Endless Highway -> Results -> Leaderboard end-to-end; multi-lap circuit finish & ranking were verified via Vitest (`tests/race.test.ts`).
+## 7. Production Build Location & Deployment Instructions
+- **Build Output**: `d:\Velocity-X-Racing\dist\` (`index.html`, `manifest.webmanifest`, `sw.js`, `registerSW.js`, `icon.svg`, `icon-192.png`, `icon-512.png`, `assets/`).
+- **Local Verification Commands**:
+  - `npm install`
+  - `npm run typecheck`
+  - `npm test`
+  - `npm run build`
+  - `npm run preview`
+- **Static Hosting Deployment**: Deploy the `dist/` directory to any HTTPS static host (GitHub Pages, Netlify, Vercel, Cloudflare Pages, or Nginx). No backend server, database, or API key is required.
