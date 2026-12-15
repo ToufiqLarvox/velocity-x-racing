@@ -17,12 +17,12 @@ export function createTrackTextures(env: 'city' | 'mountain' | 'desert' | 'coast
 
   const baseTone =
     env === 'city'
-      ? '#161b24'
+      ? '#141922'
       : env === 'desert'
-      ? '#2b2826'
+      ? '#1d1f24'
       : env === 'mountain'
-      ? '#1e2228'
-      : '#212730';
+      ? '#1a1f26'
+      : '#1b2028';
   ctx.fillStyle = baseTone;
   ctx.fillRect(0, 0, 512, 512);
 

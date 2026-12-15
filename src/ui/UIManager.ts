@@ -615,7 +615,7 @@ export class UIManager {
 
     this.screenHost.innerHTML = '';
     const hudDiv = document.createElement('div');
-    hudDiv.className = 'screen hud-screen';
+    hudDiv.className = `screen hud-screen${showTouch ? ' has-touch' : ''}`;
     hudDiv.dataset.screen = 'hud';
     hudDiv.innerHTML = `
       <div class="nitro-vignette" id="hud-vignette"></div>
@@ -630,7 +630,7 @@ export class UIManager {
             <div class="hud-timer" id="hud-lap">${isEndless ? '0 m' : '1 / 3'}</div>
           </div>
           <div class="hud-box">
-            <div class="hud-sub">TIME</div>
+            <div class="hud-sub">${isEndless ? 'INTEGRITY' : 'TIME'}</div>
             <div class="hud-timer" id="hud-timer">00:00.00</div>
             <div class="hud-sub" id="hud-best-lap">BEST --:--.--</div>
           </div>

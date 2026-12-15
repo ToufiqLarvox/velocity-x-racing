@@ -61,4 +61,32 @@ describe('VehiclePhysics with Rapier3D', () => {
     vehicle.dispose();
     world.dispose();
   });
+
+  it('remains upright during high-speed angled wall impacts', async () => {
+    await ensureRapierInitialized();
+    const world = new PhysicsWorld();
+    world.addStaticBox(200, 0.5, 200, 0, -0.5, 0);
+    // Angled side wall along x = -6
+    world.addStaticBox(0.5, 2.0, 200, -6.5, 1.0, 0, 0.25, 0.35);
+
+    const car = getCarSpec('hyperion-x');
+    const vehicle = new VehiclePhysics(
+      world,
+      car.stats,
+      new THREE.Vector3(0, 0.4, 0),
+      new THREE.Quaternion()
+    );
+
+    // Accelerate hard and steer continuously into the left wall
+    for (let i = 0; i < 240; i++) {
+      vehicle.stepControl({ throttle: 1, brake: 0, steer: 0.7, handbrake: false, nitro: true }, 1 / 60, true);
+      world.step(1 / 60);
+    }
+
+    const up = new THREE.Vector3(0, 1, 0).applyQuaternion(vehicle.getQuaternion());
+    expect(up.y).toBeGreaterThan(0.75);
+
+    vehicle.dispose();
+    world.dispose();
+  });
 });

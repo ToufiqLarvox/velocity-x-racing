@@ -46,7 +46,8 @@ function buildRibbonGeometry(
     const b = i * 2 + 1;
     const c = (i + 1) * 2;
     const d = (i + 1) * 2 + 1;
-    indices.push(a, c, b, b, c, d);
+    // Counter-clockwise winding facing +Y upward
+    indices.push(a, b, c, b, d, c);
   }
 
   const geo = new THREE.BufferGeometry();
@@ -476,12 +477,17 @@ function addInstancedProps(
     oceanGeo.rotateX(-Math.PI / 2);
     const oceanMat = new THREE.MeshStandardMaterial({
       color: isNight ? 0x072138 : 0x0c7ab8,
-      roughness: 0.18,
-      metalness: 0.65
+      roughness: 0.22,
+      metalness: 0.55
     });
     const ocean = new THREE.Mesh(oceanGeo, oceanMat);
     ocean.position.set(160, -3.5, -20);
     group.add(ocean);
+
+    // Coastal sandy terrain strips under non-bridge sections clear of guardrails
+    const sandGeo = new THREE.CylinderGeometry(4.5, 6.5, 4.8, 8);
+    const sandMat = new THREE.MeshStandardMaterial({ color: 0xd9c296, roughness: 0.95 });
+    const sandIslands = new THREE.InstancedMesh(sandGeo, sandMat, 85);
 
     const palmCount = 85;
     const trunkGeo = new THREE.CylinderGeometry(0.32, 0.5, 8.5, 6);
@@ -496,26 +502,33 @@ function addInstancedProps(
       const s = spline.samples[i];
       if (s.isBridge) continue;
       const side = pPlaced % 2 === 0 ? 1 : -1;
-      const px = s.pos.x + s.right.x * side * (halfClear + 4 + (pPlaced % 8));
-      const pz = s.pos.z + s.right.z * side * (halfClear + 4 + (pPlaced % 8));
-      if (!isClearOfTrack(px, pz, halfClear + 1.5)) continue;
+      const px = s.pos.x + s.right.x * side * (halfClear + 10 + (pPlaced % 8));
+      const pz = s.pos.z + s.right.z * side * (halfClear + 10 + (pPlaced % 8));
+      if (!isClearOfTrack(px, pz, halfClear + 7.5)) continue;
 
-      dummy.position.set(px, s.pos.y + 4.0, pz);
+      dummy.position.set(px, -2.2, pz);
       dummy.scale.set(1, 1, 1);
+      dummy.rotation.set(0, pPlaced * 0.7, 0);
+      dummy.updateMatrix();
+      sandIslands.setMatrixAt(pPlaced, dummy.matrix);
+
+      dummy.position.set(px, 4.2, pz);
       dummy.rotation.set(0.06, pPlaced, 0);
       dummy.updateMatrix();
       trunks.setMatrixAt(pPlaced, dummy.matrix);
 
-      dummy.position.set(px, s.pos.y + 8.3, pz);
+      dummy.position.set(px, 8.5, pz);
       dummy.updateMatrix();
       crowns.setMatrixAt(pPlaced, dummy.matrix);
       pPlaced++;
     }
+    sandIslands.count = pPlaced;
     trunks.count = pPlaced;
     crowns.count = pPlaced;
+    sandIslands.instanceMatrix.needsUpdate = true;
     trunks.instanceMatrix.needsUpdate = true;
     crowns.instanceMatrix.needsUpdate = true;
-    group.add(trunks, crowns);
+    group.add(sandIslands, trunks, crowns);
 
     // Bridge suspension towers on bridge sections
     const pylonMat = new THREE.MeshStandardMaterial({ color: 0xd9e4f0, metalness: 0.5, roughness: 0.35 });
@@ -575,10 +588,10 @@ export function buildTrackEnvironment(
   curbMesh.receiveShadow = true;
   group.add(curbMesh);
 
-  // 3. Outer safety barriers (also used for physics barrier collision)
+  // 3. Outer safety barriers (tall enough to prevent climbing/tunneling)
   const wallOffset = halfTotal + 0.35;
-  const leftWallGeo = buildWallBandGeometry(spline, -wallOffset, 1.45, false);
-  const rightWallGeo = buildWallBandGeometry(spline, wallOffset, 1.45, true);
+  const leftWallGeo = buildWallBandGeometry(spline, -wallOffset, 2.6, false);
+  const rightWallGeo = buildWallBandGeometry(spline, wallOffset, 2.6, true);
   const barrierGeo = mergeBufferGeometries([leftWallGeo, rightWallGeo]);
   const barrierMat = new THREE.MeshStandardMaterial({
     color: spec.environment === 'city' ? 0x162238 : 0x5f6b7a,

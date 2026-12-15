@@ -303,9 +303,9 @@ export function buildCarMesh(
     },
     setHeadlightsEnabled: (enabled: boolean) => {
       if (headLightBeam) {
-        headLightBeam.intensity = enabled ? 38 : 0;
+        headLightBeam.intensity = enabled ? 34 : 0;
       }
-      headMat.emissiveIntensity = enabled ? 1.55 : 0.75;
+      headMat.emissiveIntensity = enabled ? 0.95 : 0.45;
     },
     dispose: () => {
       root.traverse((obj) => {

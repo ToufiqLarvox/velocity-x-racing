@@ -180,7 +180,13 @@ export class GameEngine {
     const grid = new THREE.GridHelper(60, 30, 0x00f0ff, 0x1a2230);
     grid.position.y = -0.25;
 
-    this.showroomGroup.add(pad, ring, grid);
+    // Studio key & rim lighting so dark cars look crisp without headlight glare
+    const keyLight = new THREE.PointLight(0xffffff, 55, 22, 1.4);
+    keyLight.position.set(4.5, 4.2, 4.5);
+    const rimLight = new THREE.PointLight(0x00f0ff, 35, 20, 1.5);
+    rimLight.position.set(-4.5, 3.0, -4.2);
+
+    this.showroomGroup.add(pad, ring, grid, keyLight, rimLight);
     this.refreshShowroomCar(this.saveManager.getData().selectedCarId);
   }
 
@@ -194,7 +200,7 @@ export class GameEngine {
     const spec = getCarSpec(carId);
     const custom = this.saveManager.getCarCustomization(carId);
     const rig = buildCarMesh(spec, custom.paintColor, custom.wheelStyle);
-    rig.setHeadlightsEnabled(true);
+    rig.setHeadlightsEnabled(false);
     rig.root.position.set(0, 0.02, 0);
     this.showroomGroup.add(rig.root);
     this.showroomCarRig = rig;
@@ -593,6 +599,7 @@ export class GameEngine {
             () => this.completeCircuitOrTrial()
           );
           r.vehicle.setOffRoad(proj.isOffRoad);
+          this.enforceTrackContainment(r.vehicle, proj);
         } else if (this.endlessHighway) {
           const p = r.vehicle.getPosition();
           this.endlessHighway.update(p, snap.speedMps, fixedDt, () => {
@@ -611,6 +618,7 @@ export class GameEngine {
           allowMove
         );
         r.vehicle.setOffRoad(projection.isOffRoad);
+        this.enforceTrackContainment(r.vehicle, projection);
         r.lastSnap = r.vehicle.stepControl(input, fixedDt, allowMove);
 
         const p = r.vehicle.getPosition();
@@ -620,6 +628,39 @@ export class GameEngine {
     }
 
     this.physicsWorld.step(fixedDt);
+  }
+
+  private enforceTrackContainment(
+    vehicle: VehiclePhysics,
+    proj: import('../rendering/TrackSpline').TrackProjection
+  ): void {
+    if (!this.trackEnv) return;
+    const maxLat = this.trackEnv.spline.roadWidth * 0.5 + this.trackEnv.spline.shoulderWidth - 0.85;
+    const pos = vehicle.getPosition(this.tmpPos);
+    const droppedBelow = pos.y < proj.sample.pos.y - 1.8;
+
+    if (proj.absLateral > maxLat || droppedBelow) {
+      const clampedLat = Math.max(-maxLat, Math.min(maxLat, proj.lateralOffset));
+      const safeX = proj.sample.pos.x + proj.sample.right.x * clampedLat;
+      const safeZ = proj.sample.pos.z + proj.sample.right.z * clampedLat;
+      const safeY = droppedBelow ? proj.sample.pos.y + 0.55 : pos.y;
+      vehicle.body.setTranslation({ x: safeX, y: safeY, z: safeZ }, true);
+
+      const lv = vehicle.body.linvel();
+      const outSign = proj.lateralOffset >= 0 ? 1 : -1;
+      const outwardVel = (lv.x * proj.sample.right.x + lv.z * proj.sample.right.z) * outSign;
+      if (outwardVel > 0) {
+        const pushIn = outwardVel * 1.35 * outSign;
+        vehicle.body.setLinvel(
+          {
+            x: lv.x - proj.sample.right.x * pushIn,
+            y: droppedBelow ? 0 : lv.y,
+            z: lv.z - proj.sample.right.z * pushIn
+          },
+          true
+        );
+      }
+    }
   }
 
   private emitTelemetry(fps: number): void {

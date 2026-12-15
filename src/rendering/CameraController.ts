@@ -52,7 +52,13 @@ export class CameraController {
     isNitro: boolean,
     dt: number
   ): void {
-    const forward = new THREE.Vector3(0, 0, -1).applyQuaternion(targetQuat).normalize();
+    // Use horizontal forward vector so chassis pitch bumps/reversing don't tilt chase cam steeply
+    const forward = new THREE.Vector3(0, 0, -1).applyQuaternion(targetQuat);
+    if (this.mode !== 'hood') {
+      forward.y = 0;
+      if (forward.lengthSq() < 0.001) forward.set(0, 0, -1);
+    }
+    forward.normalize();
     const up = new THREE.Vector3(0, 1, 0);
 
     const desiredPos = new THREE.Vector3();

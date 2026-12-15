@@ -173,18 +173,21 @@ export class VehiclePhysics {
       if (this.controller.wheelIsInContact(i)) groundedWheels++;
     }
 
-    // Anti-roll & upright stabilization so arcade cars stay fun and don't turtle
-    if (this.tmpUp.y < 0.55) {
-      // Gently self-right if tilted violently
-      const uprightAxis = new THREE.Vector3().crossVectors(this.tmpUp, new THREE.Vector3(0, 1, 0));
-      this.body.applyTorqueImpulse(
-        {
-          x: uprightAxis.x * this.stats.mass * 2.5 * dt,
-          y: 0,
-          z: uprightAxis.z * this.stats.mass * 2.5 * dt
-        },
-        true
-      );
+    // Arcade upright clamp: allow natural suspension lean (< ~18 deg), prevent ever flipping upside down
+    if (this.tmpUp.y < 0.94) {
+      const av = this.body.angvel();
+      this.body.setAngvel({ x: av.x * 0.25, y: av.y, z: av.z * 0.25 }, true);
+
+      if (this.tmpUp.y < 0.88) {
+        const yawOnly = Math.atan2(-this.tmpForward.x, -this.tmpForward.z);
+        const uprightQuat = new THREE.Quaternion().setFromEuler(new THREE.Euler(0, yawOnly, 0));
+        const blend = this.tmpUp.y < 0.5 ? 0.45 : 0.22;
+        this.tmpQuat.slerp(uprightQuat, blend);
+        this.body.setRotation(
+          { x: this.tmpQuat.x, y: this.tmpQuat.y, z: this.tmpQuat.z, w: this.tmpQuat.w },
+          true
+        );
+      }
     }
 
     if (!allowMove) {
@@ -365,7 +368,8 @@ export class VehiclePhysics {
     groundedWheels: number,
     dt: number
   ): VehicleStateSnapshot {
-    const speedKmh = Math.round(Math.abs(forwardSpeed) * 3.6);
+    const rawKmh = Math.round(Math.abs(forwardSpeed) * 3.6);
+    const speedKmh = Math.abs(forwardSpeed) < 0.45 ? 0 : rawKmh;
     const maxRpm = 8000;
 
     // Gear simulation (0 = Reverse, 1..6 = Forward)
