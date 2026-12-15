@@ -54,3 +54,13 @@
 ## Phase 10: Final Production Build & Documentation
 - [x] Verify `tsc --noEmit`, `npm test`, `npm run build`, and `vite preview`
 - [x] Finalize `README.md`, `TASKS.md`, `TEST_REPORT.md`, and `ASSET_LICENSES.md`
+
+## Android Edition Milestones (`feature/android-app`)
+- [x] Phase A: Inspect environment, install official Android SDK (`platform-tools 37.0.3`, `build-tools 37.0.0`, `platforms/android-37.0`), create `feature/android-app` branch
+- [x] Phase B: Install Capacitor `9.2.0` + official plugins (`app`, `haptics`, `preferences`, `screen-orientation`, `splash-screen`, `status-bar`) and generate `android/`
+- [x] Phase C: Configure `MainActivity` immersive fullscreen/cutout/keep-screen-on, least-privilege `AndroidManifest.xml`, adaptive icons (with monochrome), and splash screens
+- [x] Phase D: Implement `NativeBridge`, `@capacitor/preferences` save hydration, Battery Saver & 30 FPS Cap, haptics, WebGL context-loss recovery, and native SW skip
+- [x] Phase E: Run `tsc --noEmit`, `vitest run` (`10/10`), `vite build`, and `npx cap sync android`
+- [x] Phase F: Build debug APK (`gradlew.bat assembleDebug`) and unsigned release AAB (`gradlew.bat bundleRelease`)
+- [x] Phase G: Validate APK via `aapt2`, `apksigner`, `jar tf`, and SHA-256 (`release/android/Velocity-X-Racing-v1.0.0-debug.apk`) — *physical device/emulator runtime testing pending hardware*
+- [x] Phase H: Finalize `ANDROID_BUILD.md`, `ANDROID_INSTALLATION.md`, `ANDROID_TEST_REPORT.md`, `PRIVACY_POLICY.md`, `.gitignore`, `README.md`, `TEST_REPORT.md`, and `CHANGELOG.md`
