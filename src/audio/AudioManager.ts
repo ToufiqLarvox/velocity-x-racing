@@ -406,6 +406,18 @@ export class AudioManager {
     }
   }
 
+  public suspend(): void {
+    if (this.ctx && this.ctx.state === 'running') {
+      void this.ctx.suspend();
+    }
+  }
+
+  public resume(): void {
+    if (this.ctx && this.ctx.state === 'suspended') {
+      void this.ctx.resume();
+    }
+  }
+
   public dispose(): void {
     this.stopEngine();
     this.stopMusic();

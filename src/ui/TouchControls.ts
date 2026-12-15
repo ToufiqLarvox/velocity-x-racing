@@ -11,6 +11,7 @@ export class TouchControls {
   private container: HTMLElement;
   private activePointers = new Map<number, string>();
   private enabled = false;
+  private sensitivity = 1.0;
 
   constructor(
     parent: HTMLElement,
@@ -60,6 +61,10 @@ export class TouchControls {
     if (!visible) {
       this.clearAllPointers();
     }
+  }
+
+  public setSensitivity(sens: number): void {
+    this.sensitivity = Math.max(0.6, Math.min(1.4, sens));
   }
 
   public clearAllPointers(): void {
@@ -136,8 +141,11 @@ export class TouchControls {
       else if (act === 'nitro') nitro = true;
     }
 
+    const rawSteer = (left ? 1 : 0) - (right ? 1 : 0);
+    const steer = Math.max(-1, Math.min(1, rawSteer * this.sensitivity));
+
     this.input.setTouchInput({
-      steer: (left ? 1 : 0) - (right ? 1 : 0),
+      steer,
       throttle: throttle ? 1 : 0,
       brake: brake ? 1 : 0,
       handbrake,

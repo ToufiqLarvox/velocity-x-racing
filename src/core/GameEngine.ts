@@ -5,6 +5,7 @@ import { CARS, getCarSpec, getEffectiveCarStats } from '../data/cars';
 import { getTrackSpec } from '../data/tracks';
 import { InputManager } from '../input/InputManager';
 import { PerformanceManager } from '../perf/PerformanceManager';
+import { NativeBridge } from '../platform/NativeBridge';
 import { PhysicsWorld, ensureRapierInitialized } from '../physics/PhysicsWorld';
 import { VehiclePhysics, VehicleStateSnapshot } from '../physics/VehiclePhysics';
 import { EndlessHighway } from '../race/EndlessHighway';
@@ -89,6 +90,9 @@ export class GameEngine {
   private pendingToast: string | undefined;
 
   private animFrameId: number | null = null;
+  private appActive = true;
+  private fpsCap30 = false;
+  private lastRenderTickMs = 0;
   private lastFrameTime = 0;
   private physicsAccumulator = 0;
   private elapsedSeconds = 0;
@@ -103,7 +107,11 @@ export class GameEngine {
     private readonly callbacks: EngineCallbacks
   ) {
     const settings = saveManager.getData().settings;
-    this.performanceManager = new PerformanceManager(settings.quality, settings.bloomEnabled);
+    this.performanceManager = new PerformanceManager(
+      settings.quality,
+      settings.bloomEnabled,
+      settings.batterySaver
+    );
     this.renderManager = new RenderManager(canvas, this.performanceManager.getConfig());
     this.effectsManager = new EffectsManager(
       this.renderManager.scene,
@@ -143,8 +151,10 @@ export class GameEngine {
 
   public applySettings(): void {
     const s = this.saveManager.getData().settings;
+    NativeBridge.setHapticsEnabled(s.hapticsEnabled);
+    this.fpsCap30 = s.fpsCap30 || s.batterySaver;
     this.audioManager.applySettings(s);
-    const qCfg = this.performanceManager.configure(s.quality, s.bloomEnabled);
+    const qCfg = this.performanceManager.configure(s.quality, s.bloomEnabled, s.batterySaver);
     this.renderManager.applyQuality(qCfg);
     this.cameraController.configure(s.cameraFovEffects, s.cameraShake);
     this.cameraController.setMode(s.preferredCamera);
@@ -155,6 +165,26 @@ export class GameEngine {
         const spec = getCarSpec(r.carId);
         const custom = this.saveManager.getCarCustomization(r.carId);
         r.vehicle.updateStats(getEffectiveCarStats(spec, custom), s.tractionAssist);
+      }
+    }
+  }
+
+  public setAppActive(active: boolean): void {
+    this.appActive = active;
+    if (!active) {
+      if (this.animFrameId !== null) {
+        cancelAnimationFrame(this.animFrameId);
+        this.animFrameId = null;
+      }
+      this.inputManager.clearAll();
+      this.audioManager.suspend();
+      if (this.isPlaying && !this.isPaused && !this.raceEnded) {
+        this.callbacks.onPauseRequested();
+      }
+    } else {
+      this.audioManager.resume();
+      if (this.animFrameId === null) {
+        this.startLoop();
       }
     }
   }
@@ -395,6 +425,7 @@ export class GameEngine {
       onGearShift: () => this.audioManager.playGearShift(),
       onCollision: (intensity) => {
         this.audioManager.playCollision(intensity);
+        void NativeBridge.hapticCollision(intensity);
         this.cameraController.triggerShake(intensity * 0.45);
         const p = vehicle.getPosition(this.tmpPos);
         this.effectsManager.spawnSparkBurst(p.x, p.y, p.z, Math.round(6 + intensity * 8));
@@ -437,8 +468,14 @@ export class GameEngine {
   public startLoop(): void {
     if (this.animFrameId !== null) return;
     this.lastFrameTime = performance.now();
+    this.lastRenderTickMs = this.lastFrameTime;
     const loop = (now: number) => {
       this.animFrameId = requestAnimationFrame(loop);
+      if (!this.appActive) return;
+      if (this.fpsCap30 && now - this.lastRenderTickMs < 31.5) {
+        return;
+      }
+      this.lastRenderTickMs = now;
       const rawDt = Math.min(0.1, Math.max(0.001, (now - this.lastFrameTime) / 1000));
       this.lastFrameTime = now;
       this.tick(rawDt);
@@ -567,6 +604,11 @@ export class GameEngine {
     if (this.raceManager) {
       const cd = this.raceManager.tickCountdown(fixedDt, (isGo, label) => {
         this.audioManager.playCountdownBeep(isGo);
+        if (isGo) {
+          void NativeBridge.hapticMedium();
+        } else {
+          void NativeBridge.hapticLight();
+        }
         this.pendingToast = label;
       });
       allowMove = this.raceManager.raceStarted;
@@ -750,6 +792,7 @@ export class GameEngine {
     if (this.raceEnded || !this.raceManager) return;
     this.raceEnded = true;
     this.audioManager.playVictory();
+    void NativeBridge.hapticSuccess();
     this.inputManager.setGameplayActive(false);
 
     const ranks = this.raceManager.computeRankings();
@@ -815,6 +858,7 @@ export class GameEngine {
     if (this.raceEnded || !this.endlessHighway) return;
     this.raceEnded = true;
     this.audioManager.playVictory();
+    void NativeBridge.hapticSuccess();
     this.inputManager.setGameplayActive(false);
 
     const dist = this.endlessHighway.distanceMeters;

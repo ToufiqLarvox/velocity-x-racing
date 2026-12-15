@@ -50,6 +50,7 @@ Verified both local `vite preview` (`http://127.0.0.1:4173/`) and the live Netli
 
 ## 6. Known Limitations
 - Desktop browser emulation (`844x390` / `390x844`) verifies layout and single-pointer touch interactions (`TouchControls` multi-touch is verified via Vitest `tests/touch.test.ts`), not physical multi-finger Android hardware.
+- **Android APK Packaging**: Capacitor 9 Android project generated and built on `feature/android-app` (`release/android/Velocity-X-Racing-v1.0.0-debug.apk` verified via `aapt2` & `apksigner`; unsigned `app-release.aab` built with R8). Native runtime testing on a physical Android device or emulator remains pending (no ADB device connected). See [`ANDROID_TEST_REPORT.md`](./ANDROID_TEST_REPORT.md).
 - `page.context().setOffline` and `page.evaluate` (`navigator.serviceWorker.getRegistrations()`) are unavailable in the sandboxed browser worker, so true network-disconnected offline fallback was not exercised in-browser; however, `dist/index.html`, `dist/manifest.webmanifest`, `dist/registerSW.js`, `dist/sw.js` (precaching 13 entries / 5.07 MB), and `dist/preview.png` all verified present on disk and served HTTP `200`.
 - Bundled JS chunk (`dist/assets/index-*.js`, ~5.08 MB uncompressed / ~1.86 MB gzip) includes the self-contained `@dimforge/rapier3d-compat` base64 WASM payload for zero-config offline PWA & Capacitor compatibility.
 

@@ -16,6 +16,7 @@ export class PerformanceManager {
   private preset: QualityPreset = 'auto';
   private activeTier: ResolvedQuality = 'high';
   private bloomSetting = true;
+  private batterySaver = false;
 
   private frameCount = 0;
   private accumTime = 0;
@@ -25,13 +26,15 @@ export class PerformanceManager {
 
   private onQualityChange?: (cfg: QualityConfig) => void;
 
-  constructor(initialPreset: QualityPreset = 'auto', bloomEnabled = true) {
+  constructor(initialPreset: QualityPreset = 'auto', bloomEnabled = true, batterySaver = false) {
     this.preset = initialPreset;
     this.bloomSetting = bloomEnabled;
+    this.batterySaver = batterySaver;
     this.activeTier = this.resolveInitialTier(initialPreset);
   }
 
   private resolveInitialTier(preset: QualityPreset): ResolvedQuality {
+    if (this.batterySaver) return 'low';
     if (preset !== 'auto') return preset;
     const isTouchOrSmall =
       typeof window !== 'undefined' &&
@@ -43,9 +46,10 @@ export class PerformanceManager {
     this.onQualityChange = cb;
   }
 
-  public configure(preset: QualityPreset, bloomEnabled: boolean): QualityConfig {
+  public configure(preset: QualityPreset, bloomEnabled: boolean, batterySaver = false): QualityConfig {
     this.preset = preset;
     this.bloomSetting = bloomEnabled;
+    this.batterySaver = batterySaver;
     this.activeTier = this.resolveInitialTier(preset);
     this.lowFpsStreak = 0;
     this.highFpsStreak = 0;

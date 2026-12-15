@@ -33,7 +33,17 @@ Thumbs.db
 *.keystore
 *.jks
 
-# Netlify & Capacitor native builds
+# Netlify & Android build artifacts, machine-specific SDK paths, and signing files
 .netlify/
-android/
+android/.gradle/
+android/build/
+android/app/build/
+android/capacitor-cordova-android-plugins/build/
+android/local.properties
+android/keystore.properties
+android/**/build/
+*.apk
+*.aab
+*.ap_
+*.dex
 ios/

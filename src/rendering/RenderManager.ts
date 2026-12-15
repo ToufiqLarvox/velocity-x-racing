@@ -16,8 +16,10 @@ export class RenderManager {
   private bloomPass: UnrealBloomPass | null = null;
   private envRenderTarget: THREE.WebGLRenderTarget | null = null;
   private bloomActive = false;
+  private contextLost = false;
+  private onContextLossChange?: (lost: boolean) => void;
 
-  constructor(canvas: HTMLCanvasElement, initialQuality: QualityConfig) {
+  constructor(private readonly canvas: HTMLCanvasElement, initialQuality: QualityConfig) {
     if (!RenderManager.isWebGLAvailable()) {
       throw new Error('WebGL is not supported or disabled in this browser.');
     }
@@ -27,6 +29,8 @@ export class RenderManager {
       antialias: initialQuality.tier !== 'low',
       powerPreference: 'high-performance'
     });
+    this.canvas.addEventListener('webglcontextlost', this.onContextLostBound, false);
+    this.canvas.addEventListener('webglcontextrestored', this.onContextRestoredBound, false);
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
     this.renderer.toneMappingExposure = 1.08;
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
@@ -154,7 +158,29 @@ export class RenderManager {
     this.bloomPass?.resolution.set(w, h);
   }
 
+  private readonly onContextLostBound = (e: Event) => {
+    e.preventDefault();
+    this.contextLost = true;
+    this.onContextLossChange?.(true);
+  };
+
+  private readonly onContextRestoredBound = () => {
+    this.contextLost = false;
+    this.setupEnvironmentReflections();
+    this.setupComposer();
+    this.onContextLossChange?.(false);
+  };
+
+  public setOnContextLossChange(cb: (lost: boolean) => void): void {
+    this.onContextLossChange = cb;
+  }
+
+  public isContextLost(): boolean {
+    return this.contextLost;
+  }
+
   public render(): void {
+    if (this.contextLost) return;
     if (this.bloomActive && this.composer) {
       this.composer.render();
     } else {
@@ -163,6 +189,8 @@ export class RenderManager {
   }
 
   public dispose(): void {
+    this.canvas.removeEventListener('webglcontextlost', this.onContextLostBound);
+    this.canvas.removeEventListener('webglcontextrestored', this.onContextRestoredBound);
     this.envRenderTarget?.dispose();
     this.composer?.dispose();
     this.renderer.dispose();

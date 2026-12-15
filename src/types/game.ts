@@ -98,6 +98,10 @@ export interface GameSettings {
   preferredCamera: CameraMode;
   tractionAssist: number; // 0.3..1.0
   touchControlsAuto: boolean;
+  touchSensitivity: number; // 0.6..1.4
+  hapticsEnabled: boolean;
+  batterySaver: boolean;
+  fpsCap30: boolean;
 }
 
 export interface LeaderboardEntry {

@@ -1,4 +1,5 @@
 import { CARS, MAX_UPGRADE_LEVEL, getCarSpec } from '../data/cars';
+import { NativeBridge } from '../platform/NativeBridge';
 import {
   CarCustomization,
   GameSettings,
@@ -23,7 +24,11 @@ export function createDefaultSettings(): GameSettings {
     cameraFovEffects: true,
     preferredCamera: 'chase',
     tractionAssist: 0.78,
-    touchControlsAuto: true
+    touchControlsAuto: true,
+    touchSensitivity: 1.0,
+    hapticsEnabled: true,
+    batterySaver: false,
+    fpsCap30: false
   };
 }
 
@@ -153,7 +158,11 @@ function sanitizeSaveData(raw: unknown): SaveData {
         : defaults.settings.preferredCamera,
     tractionAssist: clamp(s.tractionAssist, 0.3, 1.0, defaults.settings.tractionAssist),
     touchControlsAuto:
-      typeof s.touchControlsAuto === 'boolean' ? s.touchControlsAuto : defaults.settings.touchControlsAuto
+      typeof s.touchControlsAuto === 'boolean' ? s.touchControlsAuto : defaults.settings.touchControlsAuto,
+    touchSensitivity: clamp(s.touchSensitivity, 0.6, 1.4, defaults.settings.touchSensitivity),
+    hapticsEnabled: typeof s.hapticsEnabled === 'boolean' ? s.hapticsEnabled : defaults.settings.hapticsEnabled,
+    batterySaver: typeof s.batterySaver === 'boolean' ? s.batterySaver : defaults.settings.batterySaver,
+    fpsCap30: typeof s.fpsCap30 === 'boolean' ? s.fpsCap30 : defaults.settings.fpsCap30
   };
 
   const leaderboard: LeaderboardEntry[] = Array.isArray(obj.leaderboard)
@@ -209,12 +218,35 @@ export class SaveManager {
     }
   }
 
+  public async hydrateFromNative(): Promise<void> {
+    if (!NativeBridge.isNative()) return;
+    const rawNative = await NativeBridge.readPreference(this.storageKey);
+    const hasLocal = Boolean(localStorage.getItem(this.storageKey));
+    if (rawNative) {
+      try {
+        const parsed: unknown = JSON.parse(rawNative);
+        const nativeSanitized = sanitizeSaveData(parsed);
+        // Restore durable Preferences backup if localStorage was wiped by Android OS or if native has more progress
+        if (!hasLocal || nativeSanitized.credits > this.data.credits || nativeSanitized.leaderboard.length > this.data.leaderboard.length) {
+          this.data = nativeSanitized;
+          localStorage.setItem(this.storageKey, JSON.stringify(this.data));
+        }
+      } catch {
+        // Ignore corrupted native JSON safely
+      }
+    } else if (hasLocal) {
+      await NativeBridge.writePreference(this.storageKey, JSON.stringify(this.data));
+    }
+  }
+
   public save(): void {
+    const serialized = JSON.stringify(this.data);
     try {
-      localStorage.setItem(this.storageKey, JSON.stringify(this.data));
+      localStorage.setItem(this.storageKey, serialized);
     } catch {
       // Ignore storage quota or private mode errors safely
     }
+    void NativeBridge.writePreference(this.storageKey, serialized);
   }
 
   public getData(): SaveData {

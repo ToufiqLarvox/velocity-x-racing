@@ -73,6 +73,16 @@ npm run preview
 - **Netlify Static Hosting**: Preconfigured via [`netlify.toml`](./netlify.toml) (`command = "npm run build"`, `publish = "dist"`, PWA service worker cache headers, and security headers).
 - See [`DEPLOYMENT.md`](./DEPLOYMENT.md) for full Netlify, GitHub Pages, and Capacitor Android APK instructions.
 
+## Android Edition (`v1.0.0`)
+- **Application ID**: `com.toufiqlarvox.velocityxracing` (Minimum Android 8.0 / API 26, Target SDK 37)
+- **Offline Native APK**: Bundled via Capacitor 9 with immersive landscape fullscreen, hardware back navigation, background pause/audio suspension, `@capacitor/preferences` save durability, optional haptics, Battery Saver, and 30 FPS Cap.
+- **Debug APK Output**: `release/android/Velocity-X-Racing-v1.0.0-debug.apk` (also `android/app/build/outputs/apk/debug/app-debug.apk`)
+- **Android Documentation**:
+  - [`ANDROID_BUILD.md`](./ANDROID_BUILD.md) — Toolchain, Gradle commands, and Google Play release signing guide
+  - [`ANDROID_INSTALLATION.md`](./ANDROID_INSTALLATION.md) — ADB & manual phone installation instructions
+  - [`ANDROID_TEST_REPORT.md`](./ANDROID_TEST_REPORT.md) — APK verification, SHA-256 checksums, and device test status
+  - [`PRIVACY_POLICY.md`](./PRIVACY_POLICY.md) — Offline-only zero-data-collection policy
+
 ## Licensing & Attribution
 - All 3D car/environment models, textures, icons, and procedural Web Audio sound effects are original to this project (`v1.0.0`).
 - Third-party open-source dependencies (`three`, `@dimforge/rapier3d-compat`, `vite`, `typescript`, `vite-plugin-pwa`, `vitest`, `jsdom`) and their licenses are documented in [`ASSET_LICENSES.md`](./ASSET_LICENSES.md).

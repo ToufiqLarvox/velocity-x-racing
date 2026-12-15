@@ -9,6 +9,7 @@ import {
   getEffectiveCarStats
 } from '../data/cars';
 import { TRACKS, getTrackSpec } from '../data/tracks';
+import { NativeBridge } from '../platform/NativeBridge';
 import { SaveManager } from '../save/SaveManager';
 import {
   Difficulty,
@@ -88,7 +89,95 @@ export class UIManager {
       onCamera: () => engine.cycleCamera(),
       onPause: () => this.pauseGame(),
       onReset: () => engine.resetPlayerCar(),
-      onInteract: () => engine.audioManager.unlock()
+      onInteract: () => {
+        engine.audioManager.unlock();
+        void NativeBridge.hapticLight();
+      }
+    });
+    this.touchControls.setSensitivity(saveManager.getData().settings.touchSensitivity);
+  }
+
+  public showContextLost(lost: boolean): void {
+    const existing = this.uiRoot.querySelector('#webgl-lost-overlay');
+    if (!lost) {
+      existing?.remove();
+      return;
+    }
+    if (existing) return;
+    const overlay = document.createElement('div');
+    overlay.id = 'webgl-lost-overlay';
+    overlay.className = 'screen modal-overlay';
+    overlay.innerHTML = `
+      <div class="panel" style="width:min(420px,90vw);text-align:center;display:flex;flex-direction:column;gap:12px;">
+        <div class="brand-title" style="font-size:1.5rem;">GRAPHICS <span class="accent-cyan">RESTORING</span></div>
+        <p style="color:var(--text-muted);font-size:0.9rem;">WebGL graphics context was interrupted by the system. Restoring rendering pipeline...</p>
+      </div>
+    `;
+    this.uiRoot.appendChild(overlay);
+  }
+
+  public handleBackNavigation(): void {
+    if (this.currentScreen === 'hud') {
+      this.pauseGame();
+      return;
+    }
+    if (this.currentScreen === 'pause') {
+      const modal = this.screenHost.querySelector('.modal-overlay');
+      modal?.remove();
+      this.resumeGame();
+      return;
+    }
+    if (this.currentScreen === 'customize') {
+      this.showScreen('garage');
+      return;
+    }
+    if (this.currentScreen === 'difficulty') {
+      this.showScreen('track-select');
+      return;
+    }
+    if (this.currentScreen === 'track-select') {
+      this.showScreen('mode-select');
+      return;
+    }
+    if (
+      this.currentScreen === 'mode-select' ||
+      this.currentScreen === 'garage' ||
+      this.currentScreen === 'leaderboard' ||
+      this.currentScreen === 'settings' ||
+      this.currentScreen === 'how-to-play' ||
+      this.currentScreen === 'results'
+    ) {
+      this.showScreen('menu');
+      return;
+    }
+    if (this.currentScreen === 'menu') {
+      this.showExitConfirmation();
+    }
+  }
+
+  private showExitConfirmation(): void {
+    const existing = this.screenHost.querySelector('#exit-confirm-modal');
+    if (existing) {
+      existing.remove();
+      return;
+    }
+    const modal = document.createElement('div');
+    modal.id = 'exit-confirm-modal';
+    modal.className = 'screen modal-overlay';
+    modal.innerHTML = `
+      <div class="panel" style="width:min(360px,90vw);text-align:center;display:flex;flex-direction:column;gap:12px;">
+        <div class="brand-title" style="font-size:1.45rem;">EXIT <span class="accent-red">VELOCITY X?</span></div>
+        <p style="color:var(--text-muted);font-size:0.86rem;">Are you sure you want to close Velocity X Racing?</p>
+        <div style="display:flex;gap:10px;justify-content:center;">
+          <button type="button" class="btn" id="exit-cancel-btn">Stay</button>
+          <button type="button" class="btn btn-danger" id="exit-confirm-btn">Exit Game</button>
+        </div>
+      </div>
+    `;
+    this.screenHost.appendChild(modal);
+    modal.querySelector('#exit-cancel-btn')?.addEventListener('click', () => modal.remove());
+    modal.querySelector('#exit-confirm-btn')?.addEventListener('click', () => {
+      void NativeBridge.exitApp();
     });
   }
 
@@ -1028,6 +1117,10 @@ export class UIManager {
             <input type="range" min="0.3" max="1" step="0.05" value="${s.tractionAssist}" data-setting="tractionAssist" />
           </div>
           <div class="setting-item">
+            <label><span>Touch Steering Sensitivity</span><span>${Math.round(s.touchSensitivity * 100)}%</span></label>
+            <input type="range" min="0.6" max="1.4" step="0.05" value="${s.touchSensitivity}" data-setting="touchSensitivity" />
+          </div>
+          <div class="setting-item">
             <label><span>Graphics Quality</span></label>
             <select data-setting="quality">
               <option value="auto" ${s.quality === 'auto' ? 'selected' : ''}>Auto (Adaptive FPS)</option>
@@ -1061,6 +1154,9 @@ export class UIManager {
               <button type="button" class="btn btn-sm ${s.cameraShake ? 'btn-primary' : ''}" data-toggle="cameraShake">Shake: ${s.cameraShake ? 'ON' : 'OFF'}</button>
               <button type="button" class="btn btn-sm ${s.cameraFovEffects ? 'btn-primary' : ''}" data-toggle="cameraFovEffects">Speed FOV: ${s.cameraFovEffects ? 'ON' : 'OFF'}</button>
               <button type="button" class="btn btn-sm ${!s.touchControlsAuto ? 'btn-primary' : ''}" data-toggle="touchControlsAuto">Touch UI: ${s.touchControlsAuto ? 'AUTO' : 'ALWAYS ON'}</button>
+              <button type="button" class="btn btn-sm ${s.hapticsEnabled ? 'btn-primary' : ''}" data-toggle="hapticsEnabled">Haptics: ${s.hapticsEnabled ? 'ON' : 'OFF'}</button>
+              <button type="button" class="btn btn-sm ${s.batterySaver ? 'btn-primary' : ''}" data-toggle="batterySaver">Battery Saver: ${s.batterySaver ? 'ON' : 'OFF'}</button>
+              <button type="button" class="btn btn-sm ${s.fpsCap30 ? 'btn-primary' : ''}" data-toggle="fpsCap30">30 FPS Cap: ${s.fpsCap30 ? 'ON' : 'OFF'}</button>
             </div>
           </div>
           <div class="setting-item">
@@ -1078,6 +1174,9 @@ export class UIManager {
         const key = input.dataset.setting!;
         const val = input instanceof HTMLInputElement ? parseFloat(input.value) : input.value;
         this.saveManager.updateSettings({ [key]: val });
+        if (key === 'touchSensitivity' && typeof val === 'number') {
+          this.touchControls.setSensitivity(val);
+        }
         this.engine.applySettings();
         this.renderSettings();
       });
@@ -1090,7 +1189,10 @@ export class UIManager {
           | 'rainEnabled'
           | 'cameraShake'
           | 'cameraFovEffects'
-          | 'touchControlsAuto';
+          | 'touchControlsAuto'
+          | 'hapticsEnabled'
+          | 'batterySaver'
+          | 'fpsCap30';
         const cur = this.saveManager.getData().settings[key];
         this.saveManager.updateSettings({ [key]: !cur });
         this.engine.applySettings();
@@ -1156,6 +1258,7 @@ export class UIManager {
     el?.addEventListener('click', () => {
       this.engine.audioManager.unlock();
       this.engine.audioManager.playClick();
+      void NativeBridge.hapticLight();
       handler();
     });
   }
