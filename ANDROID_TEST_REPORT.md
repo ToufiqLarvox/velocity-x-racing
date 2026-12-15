@@ -22,10 +22,14 @@
   - **`aapt2 dump badging`**: Confirmed `package: name='com.toufiqlarvox.velocityxracing' versionCode='1' versionName='1.0.0' minSdkVersion:'26' targetSdkVersion:'37'`, `launchable-activity: com.toufiqlarvox.velocityxracing.MainActivity`, `android.hardware.screen.landscape`, `uses-permission: android.permission.VIBRATE` (zero `INTERNET` or sensitive permissions).
   - **`apksigner verify`**: Verified using APK Signature Scheme v2 (`CN=Android Debug`, RSA 2048-bit). **Debug-signed only — not Google Play production-ready.**
   - **Bundled Offline Assets (`jar tf`)**: Verified `assets/public/index.html`, `assets/public/assets/index-kF3IWqp-.js` (Three.js + Rapier3D WASM), `assets/public/assets/index-DgQfiuNs.css`, plugin chunks, `icon-192.png`, `icon-512.png`, `icon.svg`, and `preview.png` inside the APK.
-- **Unsigned Release Bundle**: `D:\Velocity-X-Racing\android\app\build\outputs\bundle\release\app-release.aab`
-  - **Size**: `3,800,127` bytes (~3.62 MB)
-  - **SHA-256**: `5670855420D0EB5DA6E4DB72099B5213422F6369D7307EC7A93ACCB9A5C9D266`
-  - **Signing Status**: **Unsigned** (no production keystore generated without explicit approval).
+- **Signed Release APK**: `D:\Velocity-X-Racing\release\android\Velocity-X-Racing-v1.0.0-release.apk`
+  - **Size**: `3,360,876` bytes (~3.21 MB, R8 minified & resource-shrunk)
+  - **SHA-256**: `7CBE37386357C75E78A4DFF4D88D23268C5E156FA32C12D2D0E01AA365E06B02`
+  - **`apksigner verify`**: Verified using APK Signature Scheme v2 (`CN=Toufiq Ahmed, O=Velocity X Racing, C=BD`, RSA 2048-bit, SHA-256 cert digest `98c52c3da0d51f463c9d9f1a62fd7f37d5d414e59f80843f3e1697544a688c81`).
+- **Signed Release Bundle**: `D:\Velocity-X-Racing\release\android\Velocity-X-Racing-v1.0.0-release.aab`
+  - **Size**: `3,825,999` bytes (~3.65 MB)
+  - **SHA-256**: `52B2EDDFC447D30223563985E0C37B0865D42488B0F492F5F08049A3A41724C3`
+  - **`jarsigner -verify`**: `jar verified.` (signed with `velocityx-upload` key from `%USERPROFILE%\.android\velocityx-release-upload.jks`).
 
 ## 3. Android Device & Emulator Runtime Status
 - **`adb devices -l`**: Returned empty (`List of devices attached` = 0 devices, 0 emulators).

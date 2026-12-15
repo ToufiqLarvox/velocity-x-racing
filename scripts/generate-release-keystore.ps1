@@ -63,7 +63,7 @@ storePassword=$storePass
 keyAlias=$alias
 keyPassword=$storePass
 "@
-Set-Content -Path $propsPath -Value $propsContent -Encoding UTF8
+[System.IO.File]::WriteAllText($propsPath, $propsContent, (New-Object System.Text.UTF8Encoding($false)))
 
 # Clear plaintext variable from memory
 $storePass = $null

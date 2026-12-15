@@ -32,11 +32,23 @@ android {
             def keystorePropsFile = rootProject.file("keystore.properties")
             if (keystorePropsFile.exists()) {
                 def props = new Properties()
-                props.load(new FileInputStream(keystorePropsFile))
-                storeFile file(props['storeFile'])
-                storePassword props['storePassword']
-                keyAlias props['keyAlias']
-                keyPassword props['keyPassword']
+                def rawText = keystorePropsFile.getText('UTF-8').replaceFirst(/^\uFEFF/, '')
+                props.load(new StringReader(rawText))
+                def storeFilePath = props.getProperty('storeFile')?.trim()
+                def storePass = props.getProperty('storePassword')
+                def alias = props.getProperty('keyAlias')?.trim()
+                def keyPass = props.getProperty('keyPassword')
+                if (!storeFilePath || !storePass || !alias || !keyPass) {
+                    throw new GradleException("keystore.properties is missing required signing keys (storeFile, storePassword, keyAlias, keyPassword).")
+                }
+                def resolvedStore = file(storeFilePath)
+                if (!resolvedStore.exists()) {
+                    throw new GradleException("Release keystore file not found at: ${resolvedStore.absolutePath}")
+                }
+                storeFile resolvedStore
+                storePassword storePass
+                keyAlias alias
+                keyPassword keyPass
             }
         }
     }
