@@ -2,6 +2,10 @@
 
 ![Velocity X — Ultimate Racing Preview](./public/preview.png)
 
+- **Play Online (Netlify)**: https://velocity-x-racing.netlify.app
+- **Source Repository (GitHub)**: https://github.com/ToufiqLarvox/velocity-x-racing
+- **Latest Release (`v1.0.0`)**: https://github.com/ToufiqLarvox/velocity-x-racing/releases/tag/v1.0.0
+
 A complete, playable 3D arcade car racing game built with **Three.js**, **Rapier3D** (`@dimforge/rapier3d-compat`), **TypeScript**, **Vite**, and **Web Audio API**. Engineered for Windows desktop browsers, Android mobile landscape browsers, installable Progressive Web Apps (PWA), and Capacitor Android APK packaging.
 
 ## Features

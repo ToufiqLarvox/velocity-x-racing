@@ -3,6 +3,9 @@
 ## Overview
 **Velocity X — Ultimate Racing** is a 100% client-side static web application + Progressive Web App (PWA). It requires **no backend server, database, paid APIs, or secret keys**.
 
+- **Live Production URL**: https://velocity-x-racing.netlify.app
+- **GitHub Repository**: https://github.com/ToufiqLarvox/velocity-x-racing
+- **v1.0.0 Release**: https://github.com/ToufiqLarvox/velocity-x-racing/releases/tag/v1.0.0
 - **Build command**: `npm run build`
 - **Publish directory**: `dist`
 
