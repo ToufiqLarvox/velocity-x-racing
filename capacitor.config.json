@@ -1,0 +1,13 @@
+{
+  "appId": "com.velocityx.ultimateracing",
+  "appName": "Velocity X — Ultimate Racing",
+  "webDir": "dist",
+  "bundledWebRuntime": false,
+  "android": {
+    "allowMixedContent": false,
+    "backgroundColor": "#0B0E14"
+  },
+  "server": {
+    "androidScheme": "https"
+  }
+}
