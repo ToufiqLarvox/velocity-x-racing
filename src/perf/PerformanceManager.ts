@@ -70,22 +70,22 @@ export class PerformanceManager {
     if (this.activeTier === 'medium') {
       return {
         tier: 'medium',
-        pixelRatio: Math.min(dpr, 1.35),
+        pixelRatio: Math.min(dpr, 1.25),
         shadowsEnabled: true,
-        shadowMapSize: 1024,
-        particleBudget: 95,
-        bloomEnabled: this.bloomSetting,
-        farPlane: 950
+        shadowMapSize: 512,
+        particleBudget: 85,
+        bloomEnabled: false,
+        farPlane: 900
       };
     }
     return {
       tier: 'high',
-      pixelRatio: Math.min(dpr, 1.85),
+      pixelRatio: Math.min(dpr, 1.5),
       shadowsEnabled: true,
-      shadowMapSize: 2048,
-      particleBudget: 160,
+      shadowMapSize: 1024,
+      particleBudget: 150,
       bloomEnabled: this.bloomSetting,
-      farPlane: 1300
+      farPlane: 1200
     };
   }
 

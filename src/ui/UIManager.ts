@@ -620,16 +620,23 @@ export class UIManager {
     area.addEventListener('pointerdown', (e) => {
       dragging = true;
       lastX = e.clientX;
+      try {
+        area.setPointerCapture(e.pointerId);
+      } catch {
+        // ignore synthetic events
+      }
     });
-    window.addEventListener('pointermove', (e) => {
+    area.addEventListener('pointermove', (e) => {
       if (!dragging) return;
       const dx = e.clientX - lastX;
       lastX = e.clientX;
       this.engine.rotateShowroom(-dx * 0.01);
     });
-    window.addEventListener('pointerup', () => {
+    const stopDrag = () => {
       dragging = false;
-    });
+    };
+    area.addEventListener('pointerup', stopDrag);
+    area.addEventListener('pointercancel', stopDrag);
   }
 
   private renderHud(): void {
@@ -709,8 +716,8 @@ export class UIManager {
             </div>
             <div class="gear-badge" id="hud-gear">1</div>
           </div>
-          <div class="hud-sub" style="display:flex;justify-content:space-between;"><span>RPM</span></div>
-          <div class="meter-bar"><div class="meter-fill-rpm" id="hud-rpm" style="width:15%"></div></div>
+          <div class="hud-sub hud-sub-rpm" style="display:flex;justify-content:space-between;"><span>RPM</span></div>
+          <div class="meter-bar meter-bar-rpm"><div class="meter-fill-rpm" id="hud-rpm" style="width:15%"></div></div>
           <div class="hud-sub" style="display:flex;justify-content:space-between;"><span>NITRO</span></div>
           <div class="meter-bar"><div class="meter-fill-nitro" id="hud-nitro" style="width:100%"></div></div>
           <div class="hud-sub" style="display:flex;justify-content:space-between;"><span>INTEGRITY</span></div>

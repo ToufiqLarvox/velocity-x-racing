@@ -455,34 +455,66 @@ function addInstancedProps(
     if (stripeInst.instanceColor) stripeInst.instanceColor.needsUpdate = true;
     group.add(inst, stripeInst);
 
-    // Neon track gantries every 35 samples
-    const archMat = new THREE.MeshStandardMaterial({
-      color: 0x1b2333,
-      metalness: 0.7,
-      roughness: 0.3
-    });
-    const glowMat = new THREE.MeshStandardMaterial({
-      color: 0x00f0ff,
-      emissive: 0x00f0ff,
-      emissiveIntensity: isNight ? 2.4 : 0.8
-    });
+    // Neon track gantries instanced (2 draw calls total instead of 40)
+    const gantryIndices: number[] = [];
     for (let i = 28; i < spline.samples.length - 15; i += 42) {
-      const s = spline.samples[i];
-      const arch = new THREE.Group();
-      arch.position.copy(s.pos);
-      arch.rotation.y = Math.atan2(s.tangent.x, s.tangent.z);
+      gantryIndices.push(i);
+    }
+    if (gantryIndices.length > 0) {
       const span = spec.roadWidth + spec.shoulderWidth * 2;
-      const colGeo = new THREE.BoxGeometry(0.8, 8.5, 0.8);
-      const cL = new THREE.Mesh(colGeo, archMat);
-      cL.position.set(-span * 0.5, 4.25, 0);
-      const cR = cL.clone();
-      cR.position.x = span * 0.5;
-      const bar = new THREE.Mesh(new THREE.BoxGeometry(span + 1, 0.75, 0.9), archMat);
-      bar.position.set(0, 8.4, 0);
-      const light = new THREE.Mesh(new THREE.BoxGeometry(span * 0.82, 0.22, 1.05), glowMat);
-      light.position.set(0, 8.05, 0);
-      arch.add(cL, cR, bar, light);
-      group.add(arch);
+      const archMat = new THREE.MeshStandardMaterial({
+        color: 0x1b2333,
+        metalness: 0.7,
+        roughness: 0.3
+      });
+      const glowMat = new THREE.MeshStandardMaterial({
+        color: 0x00f0ff,
+        emissive: 0x00f0ff,
+        emissiveIntensity: isNight ? 2.2 : 0.7
+      });
+      const colInst = new THREE.InstancedMesh(
+        new THREE.BoxGeometry(0.8, 8.5, 0.8),
+        archMat,
+        gantryIndices.length * 2
+      );
+      const barInst = new THREE.InstancedMesh(
+        new THREE.BoxGeometry(span + 1, 0.75, 0.9),
+        archMat,
+        gantryIndices.length
+      );
+      const lightInst = new THREE.InstancedMesh(
+        new THREE.BoxGeometry(span * 0.82, 0.22, 1.05),
+        glowMat,
+        gantryIndices.length
+      );
+
+      gantryIndices.forEach((sampleIdx, gi) => {
+        const s = spline.samples[sampleIdx];
+        const yaw = Math.atan2(s.tangent.x, s.tangent.z);
+
+        for (let sideIdx = 0; sideIdx < 2; sideIdx++) {
+          const sign = sideIdx === 0 ? -1 : 1;
+          dummy.position.copy(s.pos).addScaledVector(s.right, sign * span * 0.5);
+          dummy.position.y += 4.25;
+          dummy.rotation.set(0, yaw, 0);
+          dummy.scale.set(1, 1, 1);
+          dummy.updateMatrix();
+          colInst.setMatrixAt(gi * 2 + sideIdx, dummy.matrix);
+        }
+
+        dummy.position.set(s.pos.x, s.pos.y + 8.4, s.pos.z);
+        dummy.rotation.set(0, yaw, 0);
+        dummy.updateMatrix();
+        barInst.setMatrixAt(gi, dummy.matrix);
+
+        dummy.position.set(s.pos.x, s.pos.y + 8.05, s.pos.z);
+        dummy.updateMatrix();
+        lightInst.setMatrixAt(gi, dummy.matrix);
+      });
+      colInst.instanceMatrix.needsUpdate = true;
+      barInst.instanceMatrix.needsUpdate = true;
+      lightInst.instanceMatrix.needsUpdate = true;
+      group.add(colInst, barInst, lightInst);
     }
   } else if (spec.environment === 'mountain') {
     // Pine trees
@@ -546,28 +578,45 @@ function addInstancedProps(
     peaks.instanceMatrix.needsUpdate = true;
     group.add(peaks);
 
-    // Illuminated mountain tunnel arches for tunnel segments
-    const tunnelMat = new THREE.MeshStandardMaterial({ color: 0x2e343d, roughness: 0.9, side: THREE.DoubleSide });
-    const stripMat = new THREE.MeshStandardMaterial({
-      color: 0xffb800,
-      emissive: 0xffa000,
-      emissiveIntensity: 1.8
-    });
-    for (let i = 0; i < spline.samples.length; i += 2) {
-      const s = spline.samples[i];
-      if (!s.isTunnel) continue;
-      const archGeo = new THREE.TorusGeometry(spec.roadWidth * 0.62, 1.4, 6, 12, Math.PI);
-      const arch = new THREE.Mesh(archGeo, tunnelMat);
-      arch.position.copy(s.pos);
-      arch.rotation.y = Math.atan2(s.tangent.x, s.tangent.z);
-      group.add(arch);
+    // Illuminated mountain tunnel arches instanced (2 draw calls total)
+    const tunnelSamples = spline.samples.filter((s, idx) => idx % 2 === 0 && s.isTunnel);
+    if (tunnelSamples.length > 0) {
+      const tunnelMat = new THREE.MeshStandardMaterial({ color: 0x2e343d, roughness: 0.9, side: THREE.DoubleSide });
+      const stripMat = new THREE.MeshStandardMaterial({
+        color: 0xffb800,
+        emissive: 0xffa000,
+        emissiveIntensity: 1.8
+      });
+      const archInst = new THREE.InstancedMesh(
+        new THREE.TorusGeometry(spec.roadWidth * 0.62, 1.4, 6, 12, Math.PI),
+        tunnelMat,
+        tunnelSamples.length
+      );
+      const lightSamples = tunnelSamples.filter((_, idx) => idx % 3 === 0);
+      const stripInst = new THREE.InstancedMesh(
+        new THREE.BoxGeometry(3.2, 0.2, 0.5),
+        stripMat,
+        Math.max(1, lightSamples.length)
+      );
 
-      if (i % 6 === 0) {
-        const light = new THREE.Mesh(new THREE.BoxGeometry(3.2, 0.2, 0.5), stripMat);
-        light.position.set(s.pos.x, s.pos.y + spec.roadWidth * 0.56, s.pos.z);
-        light.rotation.y = arch.rotation.y;
-        group.add(light);
-      }
+      tunnelSamples.forEach((s, idx) => {
+        dummy.position.copy(s.pos);
+        dummy.rotation.set(0, Math.atan2(s.tangent.x, s.tangent.z), 0);
+        dummy.scale.set(1, 1, 1);
+        dummy.updateMatrix();
+        archInst.setMatrixAt(idx, dummy.matrix);
+      });
+      lightSamples.forEach((s, idx) => {
+        dummy.position.set(s.pos.x, s.pos.y + spec.roadWidth * 0.56, s.pos.z);
+        dummy.rotation.set(0, Math.atan2(s.tangent.x, s.tangent.z), 0);
+        dummy.scale.set(1, 1, 1);
+        dummy.updateMatrix();
+        stripInst.setMatrixAt(idx, dummy.matrix);
+      });
+      archInst.instanceMatrix.needsUpdate = true;
+      stripInst.count = lightSamples.length;
+      stripInst.instanceMatrix.needsUpdate = true;
+      group.add(archInst, stripInst);
     }
   } else if (spec.environment === 'desert') {
     // Red-rock mesas & boulders
@@ -813,24 +862,32 @@ export function buildTrackEnvironment(
   gantryGroup.add(postL, postR, banner, redStrip);
   group.add(gantryGroup);
 
-  // 6. Subtle checkpoint side beacons
-  const beaconGeo = new THREE.BoxGeometry(0.45, 3.2, 0.45);
-  const beaconMat = new THREE.MeshStandardMaterial({
-    color: 0x00f0ff,
-    emissive: 0x00f0ff,
-    emissiveIntensity: isNight ? 1.6 : 0.6
-  });
-  for (let c = 1; c < spline.checkpoints.length; c++) {
-    const cp = spline.checkpoints[c];
-    const cpAngle = Math.atan2(cp.tangent.x, cp.tangent.z);
-    const bL = new THREE.Mesh(beaconGeo, beaconMat);
-    bL.position.copy(cp.pos).addScaledVector(cp.right, -(halfRoad + 1.2));
-    bL.position.y += 1.6;
-    bL.rotation.y = cpAngle;
-    const bR = bL.clone();
-    bR.position.copy(cp.pos).addScaledVector(cp.right, halfRoad + 1.2);
-    bR.position.y += 1.6;
-    group.add(bL, bR);
+  // 6. Subtle checkpoint side beacons (single InstancedMesh draw call)
+  const cpCount = Math.max(0, spline.checkpoints.length - 1);
+  if (cpCount > 0) {
+    const beaconGeo = new THREE.BoxGeometry(0.45, 3.2, 0.45);
+    const beaconMat = new THREE.MeshStandardMaterial({
+      color: 0x00f0ff,
+      emissive: 0x00f0ff,
+      emissiveIntensity: isNight ? 1.6 : 0.6
+    });
+    const beacons = new THREE.InstancedMesh(beaconGeo, beaconMat, cpCount * 2);
+    const dummy = new THREE.Object3D();
+    for (let c = 1; c < spline.checkpoints.length; c++) {
+      const cp = spline.checkpoints[c];
+      const cpAngle = Math.atan2(cp.tangent.x, cp.tangent.z);
+      const baseIdx = (c - 1) * 2;
+      for (let sideIdx = 0; sideIdx < 2; sideIdx++) {
+        const sign = sideIdx === 0 ? -1 : 1;
+        dummy.position.copy(cp.pos).addScaledVector(cp.right, sign * (halfRoad + 1.2));
+        dummy.position.y += 1.6;
+        dummy.rotation.set(0, cpAngle, 0);
+        dummy.updateMatrix();
+        beacons.setMatrixAt(baseIdx + sideIdx, dummy.matrix);
+      }
+    }
+    beacons.instanceMatrix.needsUpdate = true;
+    group.add(beacons);
   }
 
   // 7. Gradient sky dome + Environment-specific instanced scenery

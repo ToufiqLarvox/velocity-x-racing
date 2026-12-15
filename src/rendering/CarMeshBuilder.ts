@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { CarBodyStyle, CarSpec, WheelStyle } from '../types/game';
 
 export interface CarMeshRig {
@@ -59,31 +60,32 @@ function createWheelMesh(style: WheelStyle, radius = 0.36, width = 0.28, accentH
   caliper.position.set(0, radius * 0.26, radius * 0.22);
   wheelGroup.add(caliper);
 
-  // Center cap
+  // Center cap + lip + spokes merged into a single draw call
+  const rimParts: THREE.BufferGeometry[] = [];
   const hubGeo = new THREE.CylinderGeometry(radius * 0.2, radius * 0.2, width + 0.035, 14);
   hubGeo.rotateZ(Math.PI / 2);
-  const hubMat = new THREE.MeshStandardMaterial({
-    color: style === 'mesh' ? 0x2a303d : 0xd6e1ee,
-    roughness: 0.22,
-    metalness: 0.92
-  });
-  wheelGroup.add(new THREE.Mesh(hubGeo, hubMat));
+  rimParts.push(hubGeo);
 
   const spokeCount =
     style === 'aero' ? 5 : style === 'turbofan' ? 8 : style === 'twinstar' ? 10 : 12;
+  const spokeWidth = style === 'turbofan' ? 0.065 : 0.036;
+  for (let i = 0; i < spokeCount; i++) {
+    const angle = (i / spokeCount) * Math.PI * 2;
+    const spokeGeo = new THREE.BoxGeometry(width + 0.025, spokeWidth, radius * 1.18);
+    spokeGeo.rotateX(angle);
+    rimParts.push(spokeGeo);
+  }
+
+  const mergedRimGeo = mergeGeometries(rimParts, false);
+  rimParts.forEach((g) => g.dispose());
+
   const spokeMat = new THREE.MeshStandardMaterial({
     color: style === 'turbofan' ? 0x00e5ff : style === 'mesh' ? 0xbcc6d4 : 0xeff4fa,
     roughness: 0.22,
     metalness: 0.92
   });
-
-  for (let i = 0; i < spokeCount; i++) {
-    const angle = (i / spokeCount) * Math.PI * 2;
-    const spokeWidth = style === 'turbofan' ? 0.065 : 0.036;
-    const spokeGeo = new THREE.BoxGeometry(width + 0.025, spokeWidth, radius * 1.18);
-    const spoke = new THREE.Mesh(spokeGeo, spokeMat);
-    spoke.rotation.x = angle;
-    wheelGroup.add(spoke);
+  if (mergedRimGeo) {
+    wheelGroup.add(new THREE.Mesh(mergedRimGeo, spokeMat));
   }
 
   return wheelGroup;

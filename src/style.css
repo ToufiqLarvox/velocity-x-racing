@@ -232,7 +232,7 @@ body,
   grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
   gap: 14px;
   overflow-y: auto;
-  max-height: calc(100vh - 160px);
+  max-height: calc(100vh - 105px);
   padding: 4px 2px;
 }
 
@@ -791,13 +791,17 @@ body,
     justify-content: center;
   }
   .cluster-panel {
-    min-width: 155px;
-    padding: 6px 10px;
-    gap: 3px;
-    margin-bottom: 2px;
+    min-width: 150px;
+    padding: 5px 10px;
+    gap: 2px;
+    margin-bottom: 0;
   }
   .tach-arc-wrap {
-    height: 24px;
+    height: 20px;
+  }
+  .cluster-panel .hud-sub-rpm,
+  .cluster-panel .meter-bar-rpm {
+    display: none;
   }
   .speed-num {
     font-size: 1.55rem;
@@ -826,5 +830,71 @@ body,
   .touch-drift {
     width: 62px;
     height: 46px;
+  }
+}
+
+@media (max-width: 600px) and (orientation: portrait) {
+  .menu-body {
+    flex-direction: column;
+    align-items: stretch;
+    justify-content: flex-end;
+    gap: 12px;
+  }
+  .menu-nav {
+    width: 100%;
+    grid-template-columns: 1fr 1fr;
+  }
+  .menu-car-card {
+    max-width: 100%;
+  }
+  .garage-layout {
+    flex-direction: column;
+  }
+  .garage-sidebar {
+    width: 100%;
+    max-height: 54vh;
+  }
+  .hud-top {
+    margin-top: 42px;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .hud-box {
+    padding: 5px 8px;
+  }
+  .minimap-wrap {
+    width: 68px;
+    height: 68px;
+  }
+  .has-touch .hud-bottom {
+    margin-bottom: 146px;
+  }
+  .touch-left {
+    left: 10px;
+    bottom: 10px;
+    gap: 8px;
+  }
+  .touch-right {
+    right: 10px;
+    bottom: 10px;
+    gap: 6px;
+  }
+  .touch-steer {
+    width: 52px;
+    height: 52px;
+  }
+  .touch-gas {
+    width: 60px;
+    height: 64px;
+  }
+  .touch-brake {
+    width: 60px;
+    height: 42px;
+  }
+  .touch-nitro,
+  .touch-drift {
+    width: 54px;
+    height: 42px;
+    font-size: 0.68rem;
   }
 }
