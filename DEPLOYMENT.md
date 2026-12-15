@@ -31,7 +31,13 @@ This repository includes a preconfigured [`netlify.toml`](./netlify.toml):
 - Configures `Cache-Control: public, max-age=31536000, immutable` on hashed `/assets/*` bundles.
 - Applies security headers (`X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy`, `Permissions-Policy`).
 
-### Deploy via Netlify Git Integration
+### Live Netlify Deployment Status
+- **Site Name**: `velocity-x-racing` (`id: 2034a4ca-b427-475a-9a0a-ddaeab10bb8c`)
+- **Production URL**: https://velocity-x-racing.netlify.app
+- **Admin Dashboard**: https://app.netlify.com/projects/velocity-x-racing
+- **Continuous GitHub Deployment Note**: Direct CLI production deploys (`netlify deploy --prod --dir=dist`) are live and configured via `netlify.toml`. To enable automatic Git-push deploys from `ToufiqLarvox/velocity-x-racing`, link the GitHub repository in **Netlify Site Configuration → Build & deploy → Link repository** (requires authorizing Netlify's GitHub App in the browser).
+
+### Deploy via Netlify Git Integration (Optional Auto-Builds)
 1. Push your local Git repository to GitHub (after creating a repository under your account).
 2. In Netlify, click **Add new site → Import an existing project** and select the GitHub repository.
 3. Netlify automatically reads `netlify.toml` (`npm run build` → `dist`).

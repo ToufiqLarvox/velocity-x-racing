@@ -814,6 +814,10 @@ body,
     width: 78px;
     height: 78px;
   }
+  .touch-right {
+    right: max(14px, env(safe-area-inset-right, 14px));
+    bottom: max(68px, env(safe-area-inset-bottom, 68px));
+  }
   .touch-steer {
     width: 60px;
     height: 60px;
@@ -867,7 +871,7 @@ body,
     height: 68px;
   }
   .has-touch .hud-bottom {
-    margin-bottom: 146px;
+    margin-bottom: 198px;
   }
   .touch-left {
     left: 10px;
@@ -876,7 +880,7 @@ body,
   }
   .touch-right {
     right: 10px;
-    bottom: 10px;
+    bottom: 68px;
     gap: 6px;
   }
   .touch-steer {

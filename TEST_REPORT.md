@@ -33,8 +33,12 @@
   - `tests/save.test.ts` (2/2): Default save, corrupted JSON recovery, unlocks, upgrades, customization, settings, and record persistence.
   - `tests/touch.test.ts` (1/1): Simultaneous multi-touch steering + gas and `pointercancel` cleanup.
 
-## 5. Production Preview Verification & Measured Performance
-Tested on `vite preview` (`http://127.0.0.1:4173/`) after `npm run build` (`dist/` precaching 13 entries via `sw.js`, `manifest.webmanifest`, `icon.svg`, `icon-192.png`, `icon-512.png`, `preview.png`, zero 4xx/5xx network errors, zero console errors):
+## 5. Production Preview & Live HTTPS Verification (`https://velocity-x-racing.netlify.app`)
+Verified both local `vite preview` (`http://127.0.0.1:4173/`) and the live Netlify HTTPS site (`https://velocity-x-racing.netlify.app/`):
+- **Live HTTPS & Assets**: HTTP `200` on `/`, `preview.png`, `manifest.webmanifest`, `sw.js`, `registerSW.js`, and Vite chunks, with zero console errors and zero 4xx/5xx requests.
+- **Open Graph & SEO**: Verified `<title>`, `<meta name="description">`, `<link rel="canonical">`, `og:url`, `og:title`, `og:description`, `og:image`, and `twitter:card` in live `<head>`.
+- **All 3 Modes & Persistence Live**: Verified 3D showroom + Velocity Red paint persistence across `page.reload()`, Circuit Racing (`Neon City`, `185 KM/H`), Time Trial (`Mountain Rush`), and Endless Highway (`268 KM/H`, `122 m`, `+50 CR` Results).
+- **Netlify Free-Tier Badge Mobile Clearance**: Raised `.touch-right` (`bottom: 68px`) so `GAS` and `DRIFT` sit clear above Netlify's injected `Powered by Netlify` bottom-right badge.
 
 | Viewport | Layout & Overlap Status | Measured `#hud-fps` (Post-Optimization) |
 | --- | --- | --- |
