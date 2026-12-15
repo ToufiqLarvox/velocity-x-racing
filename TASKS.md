@@ -64,3 +64,5 @@
 - [x] Phase F: Build debug APK (`gradlew.bat assembleDebug`) and unsigned release AAB (`gradlew.bat bundleRelease`)
 - [x] Phase G: Validate APK via `aapt2`, `apksigner`, `jar tf`, and SHA-256 (`release/android/Velocity-X-Racing-v1.0.0-debug.apk`) — *physical device/emulator runtime testing pending hardware*
 - [x] Phase H: Finalize `ANDROID_BUILD.md`, `ANDROID_INSTALLATION.md`, `ANDROID_TEST_REPORT.md`, `PRIVACY_POLICY.md`, `.gitignore`, `README.md`, `TEST_REPORT.md`, and `CHANGELOG.md`
+- [x] Release Prep (Local): Add secure keystore generator (`scripts/generate-release-keystore.ps1`), release packager (`scripts/package-android-release.ps1`), `android/keystore.properties.example`, Website Android Download screen (`[data-screen="android-download"]`), and Google Play Store Listing/Assets (`docs/google-play/`)
+- [ ] Release Gate (Pending Hardware & Private Keystore): Connect physical Android device/emulator for ADB runtime testing, generate private upload keystore, build signed `Velocity-X-Racing-v1.0.0-release.apk`/`.aab`, upload to GitHub Release, and deploy updated website to Netlify

@@ -145,6 +145,7 @@ export class UIManager {
       this.currentScreen === 'leaderboard' ||
       this.currentScreen === 'settings' ||
       this.currentScreen === 'how-to-play' ||
+      this.currentScreen === 'android-download' ||
       this.currentScreen === 'results'
     ) {
       this.showScreen('menu');
@@ -232,6 +233,8 @@ export class UIManager {
       this.renderSettings();
     } else if (screen === 'how-to-play') {
       this.renderHowToPlay();
+    } else if (screen === 'android-download') {
+      this.renderAndroidDownload();
     }
   }
 
@@ -285,6 +288,7 @@ export class UIManager {
             <button type="button" class="btn" data-action="leaderboard">Leaderboard</button>
             <button type="button" class="btn" data-action="settings">Settings</button>
             <button type="button" class="btn" data-action="howto">How to Play</button>
+            ${NativeBridge.isNative() ? '' : '<button type="button" class="btn" data-action="android-download">Get Android App</button>'}
           </div>
 
           <div class="menu-car-card">
@@ -312,6 +316,7 @@ export class UIManager {
     this.bindClick('leaderboard', () => this.showScreen('leaderboard'));
     this.bindClick('settings', () => this.showScreen('settings'));
     this.bindClick('howto', () => this.showScreen('how-to-play'));
+    this.bindClick('android-download', () => this.showScreen('android-download'));
   }
 
   private renderModeSelect(): void {
@@ -1251,6 +1256,91 @@ export class UIManager {
     `;
 
     this.bindClick('back', () => this.showScreen('menu'));
+  }
+
+  private renderAndroidDownload(): void {
+    const releaseMeta = {
+      version: '1.0.0 (Build 1)',
+      minAndroid: 'Android 8.0 Oreo (API 26+)',
+      apkSize: '7.42 MB (Debug Baseline)',
+      sha256: '89A3F9BEED57ADC93591EB6E9BC31C3035C874C10AE907767F8B8234C591591A',
+      releasesUrl: 'https://github.com/ToufiqLarvox/velocity-x-racing/releases',
+      repoUrl: 'https://github.com/ToufiqLarvox/velocity-x-racing'
+    };
+
+    this.screenHost.innerHTML = `
+      <div class="screen" data-screen="android-download">
+        <div class="top-bar">
+          <div>
+            <div class="brand-title">ANDROID <span class="accent-cyan">EDITION</span></div>
+            <div class="subtitle">Offline Native APK • Capacitor 9 • Landscape Fullscreen</div>
+          </div>
+          <button type="button" class="btn btn-sm" data-action="back">← Menu</button>
+        </div>
+
+        <div class="card-grid" style="margin-top:12px;">
+          <div class="panel" style="display:flex;flex-direction:column;gap:12px;">
+            <div style="display:flex;align-items:center;gap:14px;">
+              <img src="./icon-192.png" alt="Velocity X Racing Icon" style="width:72px;height:72px;border-radius:16px;border:1px solid var(--cyan);" />
+              <div>
+                <div class="tag">v${releaseMeta.version}</div>
+                <h3 style="margin-top:6px;">Velocity X Racing</h3>
+                <div style="font-size:0.82rem;color:var(--text-muted);margin-top:2px;">
+                  ${releaseMeta.minAndroid} • ${releaseMeta.apkSize}
+                </div>
+              </div>
+            </div>
+
+            <p style="font-size:0.86rem;color:var(--text-muted);line-height:1.5;">
+              100% offline-capable Android racing game featuring Circuit Racing, Time Trial with Ghost Replay, Endless Highway, 5 customizable supercars, 4 tracks, optional haptics, and Battery Saver mode. Zero ads, zero tracking, zero internet required.
+            </p>
+
+            <div style="display:flex;gap:10px;flex-wrap:wrap;">
+              <a class="btn btn-primary" href="${releaseMeta.releasesUrl}" target="_blank" rel="noopener noreferrer" style="text-decoration:none;">
+                Download for Android
+              </a>
+              <button type="button" class="btn" data-action="play-online">Play Online</button>
+              <a class="btn" href="${releaseMeta.repoUrl}" target="_blank" rel="noopener noreferrer" style="text-decoration:none;">
+                GitHub Repo
+              </a>
+            </div>
+
+            <div style="background:rgba(0,0,0,0.3);padding:10px;border-radius:6px;border:1px solid var(--border-subtle);">
+              <div class="hud-sub">SHA-256 CHECKSUM (DEBUG BASELINE)</div>
+              <div style="font-family:Consolas,monospace;font-size:0.72rem;word-break:break-all;margin-top:4px;color:var(--cyan);" id="apk-sha-val">${releaseMeta.sha256}</div>
+              <button type="button" class="btn btn-sm" style="margin-top:8px;" id="copy-sha-btn">Copy SHA-256</button>
+            </div>
+          </div>
+
+          <div class="panel" style="display:flex;flex-direction:column;gap:10px;">
+            <h3 style="color:var(--cyan);">Installation & Release Notes</h3>
+            <p style="font-size:0.85rem;color:var(--text-muted);line-height:1.55;">
+              <strong>How to Install:</strong><br/>
+              1. Download the APK from GitHub Releases.<br/>
+              2. Open the APK on your Android 8.0+ device and allow <em>Install unknown apps</em> if prompted.<br/>
+              3. Launch <strong>Velocity X Racing</strong> — works offline from first launch.<br/><br/>
+              <strong>Release Notes (v1.0.0):</strong><br/>
+              • Full 3D Three.js + Rapier3D physics engine.<br/>
+              • Multi-touch steering, gas, brake/reverse, drift & nitro.<br/>
+              • Immersive landscape mode, hardware back-button pause, and durable native save data.<br/>
+              • Settings include Low/Medium/High/Auto presets, 30 FPS Cap, Battery Saver, and Haptics.
+            </p>
+          </div>
+        </div>
+        <div></div>
+      </div>
+    `;
+
+    this.bindClick('back', () => this.showScreen('menu'));
+    this.bindClick('play-online', () => {
+      this.selectedMode = 'circuit';
+      void this.launchSelectedRace();
+    });
+    this.uiRoot.querySelector('#copy-sha-btn')?.addEventListener('click', () => {
+      void navigator.clipboard?.writeText(releaseMeta.sha256);
+      const btn = this.uiRoot.querySelector<HTMLButtonElement>('#copy-sha-btn');
+      if (btn) btn.textContent = 'Copied!';
+    });
   }
 
   private bindClick(action: string, handler: () => void): void {

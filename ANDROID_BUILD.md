@@ -50,19 +50,15 @@ To comply with current Google Play requirements:
 - **Privacy Policy & Data Safety**: Host `PRIVACY_POLICY.md` at a public URL and declare zero personal data collection and offline-only storage in Play Console's Data Safety form.
 
 ### Signing Setup (Do Not Commit Credentials)
-1. Generate an upload keystore locally (keep safe and outside Git):
+1. Run the interactive local keystore generator (prompts privately via `Read-Host -AsSecureString`, never echoes passwords, saves outside Git at `%USERPROFILE%\.android\velocityx-release-upload.jks`, and writes gitignored `android/keystore.properties`):
    ```powershell
-   keytool -genkey -v -keystore velocityx-upload.jks -keyalg RSA -keysize 2048 -validity 10000 -alias velocityx
+   powershell -ExecutionPolicy Bypass -File scripts/generate-release-keystore.ps1
    ```
-2. Create `android/keystore.properties` (gitignored):
-   ```properties
-   storeFile=../velocityx-upload.jks
-   storePassword=YOUR_STORE_PASSWORD
-   keyAlias=velocityx
-   keyPassword=YOUR_KEY_PASSWORD
-   ```
-3. Build the signed release App Bundle:
+   *(Or see `android/keystore.properties.example` to configure an existing keystore manually.)*
+2. Build & verify signed release APK + AAB + `.sha256` checksums into `release/android/`:
    ```powershell
-   npm run android:release
+   powershell -ExecutionPolicy Bypass -File scripts/package-android-release.ps1
    ```
-   Output: `android/app/build/outputs/bundle/release/app-release.aab`
+   Outputs:
+   - `release/android/Velocity-X-Racing-v1.0.0-release.apk` (+ `.sha256`)
+   - `release/android/Velocity-X-Racing-v1.0.0-release.aab` (+ `.sha256`)

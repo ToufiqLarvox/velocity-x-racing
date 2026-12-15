@@ -20,7 +20,8 @@ export type ScreenId =
   | 'results'
   | 'leaderboard'
   | 'settings'
-  | 'how-to-play';
+  | 'how-to-play'
+  | 'android-download';
 
 export interface CarStats {
   /** Top speed in m/s */
