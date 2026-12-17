@@ -1262,9 +1262,9 @@ export class UIManager {
     const releaseMeta = {
       version: '1.0.0 (Build 1)',
       minAndroid: 'Android 8.0 Oreo (API 26+)',
-      apkSize: '7.42 MB (Debug Baseline)',
-      sha256: '89A3F9BEED57ADC93591EB6E9BC31C3035C874C10AE907767F8B8234C591591A',
-      releasesUrl: 'https://github.com/ToufiqLarvox/velocity-x-racing/releases',
+      apkSize: '3.21 MiB (Signed Release)',
+      sha256: '7CBE37386357C75E78A4DFF4D88D23268C5E156FA32C12D2D0E01AA365E06B02',
+      releasesUrl: 'https://github.com/ToufiqLarvox/velocity-x-racing/releases/download/v1.0.0-android/Velocity-X-Racing-v1.0.0-release.apk',
       repoUrl: 'https://github.com/ToufiqLarvox/velocity-x-racing'
     };
 
@@ -1306,7 +1306,7 @@ export class UIManager {
             </div>
 
             <div style="background:rgba(0,0,0,0.3);padding:10px;border-radius:6px;border:1px solid var(--border-subtle);">
-              <div class="hud-sub">SHA-256 CHECKSUM (DEBUG BASELINE)</div>
+              <div class="hud-sub">SHA-256 CHECKSUM (SIGNED RELEASE)</div>
               <div style="font-family:Consolas,monospace;font-size:0.72rem;word-break:break-all;margin-top:4px;color:var(--cyan);" id="apk-sha-val">${releaseMeta.sha256}</div>
               <button type="button" class="btn btn-sm" style="margin-top:8px;" id="copy-sha-btn">Copy SHA-256</button>
             </div>
